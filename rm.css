@@ -469,3 +469,9 @@
 #app .helpgrid2 .card h3{font-size:16px;margin-bottom:6px}
 #app .helpgrid2 .card p{margin:0;color:var(--ink-2);font-size:14.5px}
 #app .helpgrid2 .hwide{grid-column:1/-1}
+
+#app .relw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#app .rw{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--good);border-radius:6px;padding:11px 14px;min-width:0}
+#app .rw.warn{border-left-color:var(--warn)}
+#app .rw b{display:block;font-size:17px}#app .rw span{display:block;font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
+#app .rw small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:4px;overflow-wrap:anywhere}

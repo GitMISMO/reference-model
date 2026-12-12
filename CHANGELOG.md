@@ -2,6 +2,8 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-12: Every earlier release (3.0 to 3.6.3; 3.6.1 and 3.6.2 still to come) now shows its own definitions, from its own dictionary or schema. Items retired before 3.6.4 show the wording from the last release that had them. What's in the Package lists where each release's wording came from and how it compares with that release's schema.
+
 - 2026-12-12: The model now loads on resources.mismo.org (read through the relay's file route); the "Still being checked" band is gone.
 
 - 2026-12-12: First version on resources.mismo.org: The Big Picture, Explore the Model (every release from 3.0 to the 3.6.4 draft), Find a Data Point, How It Reads, Releases, What 3.6.4 Adds, What's in the Package, Built on It, Proposals, System Health and Help. Staff only. Moved from the claude.ai preview ("Artifact - Reference Model Explorer").

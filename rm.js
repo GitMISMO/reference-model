@@ -64,7 +64,10 @@ const isC=i=>i<nc;
 const on=(m,d)=>d===true?((m>>CUR&1)||(m>>DRF&1)):d===false?(m>>CUR&1):(m>>(typeof d==='number'?d:vb)&1);
 const isNewV=m=>vb>0&&(m>>vb&1)&&!(m>>(vb-1)&1);
 const VL=b=>D.v[b].replace(/\.0$/,'')+(b===11?' Draft':'');
-const defFor=i=>{const w=D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')];return (w&&w[i])||D.def[i]};
+const defFor=i=>{const w=D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')];return (w&&w[i])||D.def[i]||lastWording(i).t};
+/* an item retired before the newest release: the wording from the last release that had it */
+function lastWording(i){if(!D.dv)return {t:'',v:''};const ks=Object.keys(D.dv).sort((a,b)=>vcmp(b,a));for(const k of ks){const t=D.dv[k][i];if(t)return {t,v:k}}return {t:'',v:''}}
+function vcmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let k=0;k<3;k++){const d=(x[k]||0)-(y[k]||0);if(d)return d}return 0}
 const isNew=m=>(m>>DRF&1)&&!(m>>CUR&1);
 const kidsOf=(i,d)=>(K[A[i]??i]||[]).filter(e=>on(e[1],d)&&on(M[e[0]],d));
 const sinceV=m=>{for(let b=0;b<12;b++)if(m>>b&1)return D.v[b].replace(/\.0$/,'');return ''};
@@ -240,7 +243,7 @@ function insp(){
  if(A[i]!=null)tags.push('<span class="tag t-v">Uses '+esc(N[A[i]])+'</span>');
  let h='<div class="itags">'+tags.join('')+'</div><h2>'+esc(N[i])+'</h2>';
  if(pathIdx.length>1)h+='<div class="xp">'+pathIdx.map((x,k)=>k===pathIdx.length-1?'<b>'+esc(N[x])+'</b>':esc(N[x])).join(' / ')+'</div>';
- const def=defFor(i)||(m&&!(m>>DRF&1)?'This item was retired before 3.6.4, so the 3.6.4 dictionary has no definition for it.':'')||(i===IX.MESSAGE?'The root of every MISMO XML document. It carries deal sets, document sets, relationships and system signatures.':'');
+ const lw=!D.def[i]?lastWording(i):null;const def=(defFor(i)+(lw&&lw.t&&defFor(i)===lw.t&&!(D.dv[D.v[vb].replace(/\.0$/,'')]||{})[i]?' (As worded in '+lw.v+', the last release that had it.)':''))||(m&&!(m>>DRF&1)?'This item was retired before any release whose dictionary is loaded here.':'')||(i===IX.MESSAGE?'The root of every MISMO XML document. It carries deal sets, document sets, relationships and system signatures.':'');
  h+=def?'<p class="def" style="margin-top:10px">'+esc(def)+'</p>':'';
  const parents=(P[i]||[]).filter(e=>on(e[1]));
  const uniqP=[...new Set(parents.map(e=>e[0]))].sort((a,b)=>N[a].localeCompare(N[b]));
@@ -437,6 +440,8 @@ function inside(){
  const C=D.check||{},of=(n,bad)=>fmt(n-(bad||0))+' of '+fmt(n);
  const V=C.links?[[of(C.links,(C.linksMissingFromSchema||[]).length+(C.linksOnlyInSchema||[]).length),'Parent and child links match','Every container-to-child link in the comparison report is in the schema, and the schema has none the report lacks.'],[of(C.definitionsChecked,C.definitionMismatches),'Definitions match word for word','Dictionary definitions are identical to the schema\'s own documentation.'],[of(C.xmlExamplesValid+C.xmlExamplesInvalid,C.xmlExamplesInvalid),'XML examples validate','Every data point\'s example, written the way this page writes it, passes the schema.'],[of(C.allowedValueListsChecked,(C.allowedValueMismatches||[]).length),'Allowed-value lists match','Each list\'s values are the same in the report and the schema.'],[of(C.dataTypesChecked,(C.dataTypeMismatches||[]).length),'Data types match','Each data point has the same data type in the dictionary and the schema.'],[fmt(C.containers)+' · '+fmt(C.dataPoints),'Totals match the dictionary','Containers and data points in the newest release, the same as the dictionary\'s row counts.']]:[['Preview','Checks run on the real model','The preview\'s made-up model has no check results.'],['—','',''],['—','',''],['—','',''],['—','',''],['—','','']];
  $('#vgrid').innerHTML=V.map(v=>'<div class="vk"><b>'+v[0]+'</b><span>'+v[1]+'</span><small>'+v[2]+'</small></div>').join('');
+ {const O=C.olderReleases||{},ks=Object.keys(O).sort(vcmp);$('#relw').innerHTML=ks.length?ks.map(k=>{const o=O[k],sch=o.checkedAgainstSchema;const bad=sch?sch-o.schemaAgrees:0;
+  return '<div class="rw'+(bad?' warn':'')+'"><b>'+esc(k)+'</b><span>'+fmt(o.definitions)+' definitions, '+fmt(o.wordedDifferently)+' worded differently from 3.6.4</span><small>'+(/^schema/.test(o.source)?'From its schema (no dictionary in its package)':'From '+esc(o.source))+(sch?' · '+(bad?fmt(o.schemaAgrees)+' of '+fmt(sch)+' match its schema; '+fmt(bad)+' differ in MISMO\'s own files':'all '+fmt(sch)+' match its schema'):'')+'</small></div>'}).join(''):'<div class="rw warn"><b>Only 3.6.4</b><span>No earlier release\'s files are loaded yet.</span></div>'}
  $('#ik').innerHTML=kpi('Files in the Package','7','Version 3.6.4, Resource Library')+kpi('Formats','3','XML, JSON and YAML schemas')+kpi('Who Can Use It','Members','draft in comment until Jan 4, 2027')+kpi('Dictionary Terms',fmt((LD.DataPoints||0)+(LD.Containers||0)),'data points and containers defined');
 }
 
