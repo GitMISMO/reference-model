@@ -535,5 +535,5 @@
 #app .dcards.few.n1{columns:1}#app .dcards.few.n2{columns:2 300px}
 #app .dtr .dlx{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);column-gap:18px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--rule)}
 #app .dtr .dlx:last-child{border-bottom:0}
-#app .dtr .ddef{font-size:13.5px;color:var(--ink-2)}
+#app .dtr .ddef{font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere;min-width:0}
 @media(max-width:700px){#app .dtr .dlx{grid-template-columns:minmax(0,1fr)}}
