@@ -1,0 +1,188 @@
+/* Reference Model Explorer: the shell (masthead, left rail, theme, tokens), copied from Huddle, whose rail is the
+   Scheduler's / Team HQ's / Summit HQ's, so every MISMO tool reads as a sibling. The Explorer's own styles are in rm.css. */
+:root{
+  --navy:#0d314c; --sky:#74bfeb; --navy-deep:#06202f; --navy-mid:#14486e; --sky-soft:#a9d8f3; --sky-wash:#e4f2fb;
+  --ground:#f1f6fa; --surface:#ffffff; --surface-2:#f6fafd; --surface-3:#e9f1f8;
+  --border:#d5e2ed; --border-strong:#adc4d6; --rule:#e5eef5;
+  --ink:#0d314c; --ink-2:#456179; --ink-3:#516e84;
+  --good:#0f7b5c; --bad:#b3372c; --warn:#8f6214;
+  --good-soft:#e2f3ec; --bad-soft:#fbe9e7; --warn-soft:#fbf1dc; --link:#14486e;
+  --btn:#0d314c; --btn-ink:#ffffff; --tab-on:#0d314c;
+  --c1:#2477b8; --c2:#eb6834; --c3:#1baf7a; --c4:#eda100;
+  --free:#d9efe5; --some:#fbecc9; --busy:#f3d6d2; --unk:#eef3f7; --pick:#0d314c; --pick-ink:#fff;
+  --shadow:0 1px 2px rgba(13,49,76,.06),0 4px 14px rgba(13,49,76,.05);
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:var(--sans);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --ground:#061722; --surface:#0d2837; --surface-2:#123143; --surface-3:#173c52;
+  --border:#1f4a63; --border-strong:#2f6688; --rule:#173547;
+  --ink:#e9f4fb; --ink-2:#a6c5d9; --ink-3:#94b4c9;
+  --good:#4fc79b; --bad:#f08579; --warn:#e0a83c; --sky-wash:#102f41;
+  --good-soft:#123a30; --bad-soft:#3d1f1d; --warn-soft:#3a2e14; --link:#74bfeb;
+  --btn:#74bfeb; --btn-ink:#06202f; --tab-on:#74bfeb;
+  --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500;
+  --free:#16463a; --some:#4a3b17; --busy:#4b2422; --unk:#173547; --pick:#74bfeb; --pick-ink:#06202f;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --ground:#061722; --surface:#0d2837; --surface-2:#123143; --surface-3:#173c52;
+  --border:#1f4a63; --border-strong:#2f6688; --rule:#173547;
+  --ink:#e9f4fb; --ink-2:#a6c5d9; --ink-3:#94b4c9;
+  --good:#4fc79b; --bad:#f08579; --warn:#e0a83c; --sky-wash:#102f41;
+  --good-soft:#123a30; --bad-soft:#3d1f1d; --warn-soft:#3a2e14; --link:#74bfeb;
+  --btn:#74bfeb; --btn-ink:#06202f; --tab-on:#74bfeb;
+  --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500;
+  --free:#16463a; --some:#4a3b17; --busy:#4b2422; --unk:#173547; --pick:#74bfeb; --pick-ink:#06202f;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:14.5px;line-height:1.5}
+[hidden]{display:none!important}
+a{color:var(--link)}
+h1,h2,h3{letter-spacing:-.012em;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.savestate{font-size:12px;color:var(--ink-3);margin-left:auto;align-self:center;white-space:nowrap}
+/* ===== frame ported verbatim from Team HQ ===== */
+:root{--navy:#0d314c;--sky:#74bfeb;--navy-deep:#06202f;--navy-mid:#14486e;--sky-soft:#a9d8f3;--sky-wash:#e4f2fb;--sunk:var(--surface-2);--line:var(--rule);--accent-soft:var(--sky-wash);--hq-h:68px;--rail-w:240px;--rail-mini:62px}
+body{padding-left:var(--rail-w);transition:padding-left .2s cubic-bezier(.4,0,.2,1)}
+.hqtop{position:sticky;top:env(safe-area-inset-top,0px);z-index:97;height:var(--hq-h);
+  background:var(--navy);color:#fff;display:flex;align-items:center;gap:0;
+  padding:0 22px;box-shadow:0 1px 0 rgba(80,164,219,.28);
+  margin-left:calc(0px - var(--rail-w));width:calc(100% + var(--rail-w));
+  transition:margin-left .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)}
+/* ---------- masthead ---------- */
+/* Certification Management's masthead, to the pixel (CN-053, Jonna, Nov 26, 2026): 68px navy bar, 13px above and
+   below the logo box, 22px in from the left; logo box 9px 13px, 5px corners, logo 24px tall; 14px gaps; 1px divider. */
+.hqtop{position:sticky;top:env(safe-area-inset-top,0px);z-index:97;height:var(--hq-h);
+  background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;
+  padding:13px 22px;box-shadow:0 1px 0 rgba(80,164,219,.28);
+  margin-left:calc(0px - var(--rail-w));width:calc(100% + var(--rail-w));
+  transition:margin-left .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)}
+body.railmini .hqtop{margin-left:calc(0px - var(--rail-mini));width:calc(100% + var(--rail-mini))}
+
+@media (prefers-reduced-motion:reduce){
+.hqtop{transition:none}
+}
+.hqtop .mastrule{display:block;width:1px;height:42px;flex:0 0 auto;margin:0;border-radius:0;background:rgba(80,164,219,.4)}
+.hqtop .hqname{font-size:16px;font-weight:500;letter-spacing:normal;color:#94c8e9;white-space:nowrap}
+.hqtop-r{margin-left:auto;display:flex;align-items:center;gap:9px}
+.hqtop .eyebrow-m{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:rgba(255,255,255,.62);font-weight:600;white-space:nowrap}
+
+@media(max-width:1180px){
+.hqtop .eyebrow-m{display:none}
+}
+.logoplate{background:#fff;border-radius:5px;padding:9px 13px;display:flex;align-items:center;line-height:0;flex:0 0 auto;position:relative;box-shadow:0 1px 0 rgba(80,164,219,.35)}
+.logoplate .wordmark{height:24px;width:auto;display:block}
+
+/* phones: the bar stays 68px (--hq-h) so the rail and panel still line up under it; only the sides tighten */
+@media(max-width:520px){
+.hqtop{padding:13px 12px;gap:10px}
+.hqtop .savestate{display:none}
+.logoplate{padding:9px 10px}
+.logoplate .wordmark{height:19px}
+}
+/* ---------- rail ---------- */
+.hq.rail{position:fixed;left:0;top:calc(var(--hq-h) + env(safe-area-inset-top,0px));bottom:0;width:var(--rail-w);z-index:95;
+  background:var(--navy);color:#fff;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden auto;overscroll-behavior:contain;
+  box-shadow:1px 0 0 rgba(80,164,219,.22), 4px 0 18px rgba(6,32,47,.14);transition:width .2s cubic-bezier(.4,0,.2,1)}
+
+@media (prefers-reduced-motion:reduce){
+.hq.rail,body{transition:none}
+}
+body.railmini{padding-left:var(--rail-mini)}
+body.railmini .hq.rail{width:var(--rail-mini)}
+body.railmini .rail-top{justify-content:center;padding:10px 0 9px}
+body.railmini .rail-lbl{display:none}
+body.railmini .railhide{margin:0}
+body.railmini .railhide svg{transform:scaleX(-1)}
+body.railmini .railfind{padding:9px 0 2px;display:flex;justify-content:center}
+body.railmini .railfind .fi, body.railmini .railfind input, body.railmini .railq-x, body.railmini .railhits{display:none}
+body.railmini .railfind-b{display:flex}
+body.railmini .hq nav{padding:6px 0 4px;align-items:center;gap:4px}
+body.railmini .hq nav button{width:42px;padding:10px 0;justify-content:center;border-radius:9px;box-shadow:none}
+body.railmini .hq nav button span{display:none}
+body.railmini .hq nav button svg{width:19px;height:19px}
+body.railmini .hq nav button[aria-current]{background:var(--sky);color:var(--navy-deep)}
+body.railmini .hq nav button[aria-current] svg{stroke:var(--navy-deep);opacity:1}
+body.railmini .hq .mast-right{gap:3px;padding:8px 0 11px;align-items:center}
+body.railmini .hq .mast-right .theme-btn{width:42px;padding:9px 0;font-size:0;justify-content:center;border-radius:9px}
+body.railmini .hq .mast-right .theme-btn .ti{width:19px;height:19px}
+body.railmini .hq .mast-right .theme-btn span{display:none}
+body.railmini .hq .mast-right #theme-btn{margin-top:4px;padding-top:10px;border-radius:9px}
+.railfind-b{display:none;width:34px;height:30px;border:1px solid rgba(255,255,255,.18);border-radius:7px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);align-items:center;justify-content:center;padding:0}
+.railfind-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.railfind-b:hover{background:rgba(255,255,255,.18);color:#fff}
+.rail-top{display:flex;align-items:center;gap:8px;padding:11px 10px 9px;border-bottom:1px solid rgba(80,164,219,.2);flex:0 0 auto}
+.rail-lbl{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:rgba(255,255,255,.55);padding-left:3px}
+.railhide{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.18);border-radius:5px;color:rgba(255,255,255,.75);width:24px;height:24px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
+.railhide svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.railhide:hover{background:rgba(255,255,255,.14);color:#fff}
+.railfind{position:relative;padding:11px 12px 3px;flex:0 0 auto}
+.railfind .fi{position:absolute;left:21px;top:20px;width:14px;height:14px;fill:none;stroke:rgba(255,255,255,.5);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.railfind input{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:6px;color:#fff;font:inherit;font-size:12.5px;padding:6px 26px 6px 30px}
+.railfind input::placeholder{color:rgba(255,255,255,.5)}
+.railfind input:focus{outline:2px solid var(--sky);outline-offset:-1px;background:rgba(255,255,255,.16)}
+.railfind input::-webkit-search-cancel-button{display:none}
+.railq-x{position:absolute;right:17px;top:16px;width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:rgba(255,255,255,.6);font-size:15px;line-height:1;padding:0}
+.railq-x:hover{background:rgba(255,255,255,.16);color:#fff}
+.railhits{margin-top:7px;background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;box-shadow:0 10px 26px rgba(6,32,47,.3);overflow:hidden auto;max-height:min(52vh,420px)}
+.railhits .rh-g{font-size:9px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--ink-3);background:var(--sunk);padding:4px 10px;border-bottom:1px solid var(--line);position:sticky;top:0}
+.railhits .rh{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 10px;color:var(--ink);font-family:var(--ui)}
+.railhits .rh:last-child{border-bottom:0}
+.railhits .rh:hover,.railhits .rh.on{background:var(--accent-soft)}
+.railhits .rh b{display:block;font-size:12.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.railhits .rh i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.03em;color:var(--ink-3);margin-top:1px;overflow-wrap:anywhere}
+.railhits .rh-none{padding:10px;font-size:12px;color:var(--ink-3)}
+.hq nav{display:flex;flex-direction:column;gap:1px;padding:8px 8px 4px;flex:0 0 auto}
+.hq nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:rgba(255,255,255,.76);padding:8px 10px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;position:relative}
+.hq nav button svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.hq nav button:hover{color:#fff;background:rgba(255,255,255,.09)}
+.hq nav button[aria-current]{color:#fff;font-weight:600;background:var(--navy-mid);box-shadow:inset 3px 0 0 var(--sky)}
+.hq nav button[aria-current] svg{opacity:1;stroke:var(--sky)}
+.hq nav button:focus-visible{outline:2px solid var(--sky);outline-offset:-2px}
+.hq .mast-right{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:8px 8px 10px;border-top:1px solid rgba(80,164,219,.2);flex:0 0 auto}
+.theme-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:rgba(255,255,255,.76);padding:8px 10px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.theme-btn .ti{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.theme-btn .ti-sun{display:none}
+:root[data-theme="dark"] .theme-btn .ti-moon{display:none}
+:root[data-theme="dark"] .theme-btn .ti-sun{display:block}
+
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) .theme-btn .ti-moon{display:none}
+:root:not([data-theme="light"]) .theme-btn .ti-sun{display:block}
+}
+.theme-btn:hover:not(:disabled){color:#fff;background:rgba(255,255,255,.09)}
+.theme-btn:focus-visible{outline:2px solid var(--sky);outline-offset:-2px}
+.hq .mast-right #theme-btn{margin-top:5px;padding-top:11px;border-top:1px solid rgba(80,164,219,.18);border-radius:0 0 6px 6px}
+.railscrim{position:fixed;inset:0;z-index:94;background:rgba(6,32,47,.42);border:0;padding:0;display:none}
+
+@media(max-width:900px){
+body:not(.railmini){padding-left:var(--rail-mini)}
+body:not(.railmini) .hqtop{margin-left:calc(0px - var(--rail-mini));width:calc(100% + var(--rail-mini))}
+body:not(.railmini) .hq.rail{box-shadow:4px 0 26px rgba(6,32,47,.4)}
+body:not(.railmini) .railscrim{display:block}
+}
+body.railmini .hq nav button .navbadge{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;font-size:10px;border-radius:3px;box-shadow:0 0 0 2px var(--navy)}
+.sect-t{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+.railfind input[type=search]{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;
+  border-radius:6px;font-size:12.5px;padding:6px 26px 6px 32px;max-width:none}
+.railfind input[type=search]:focus{background:rgba(255,255,255,.16);border-color:var(--sky)}
+.dfseg.hq{background:var(--c7);opacity:.6}
+.dfrow.hq span:last-child{color:var(--c7)}
+.pcard .dbt i.hq{background:repeating-linear-gradient(135deg,var(--pc,var(--c1)) 0 3px,transparent 3px 6px)}
+.hq.rail, .hq.rail *{scrollbar-color:#35709e #0a2639}
+.hq.rail::-webkit-scrollbar-track{background:#0a2639}
+.hq.rail::-webkit-scrollbar-thumb{background:#35709e; border-color:#0a2639}
+.hq.rail::-webkit-scrollbar-thumb:hover{background:#4a8cbe}
+.ftbar .ftb.hq{background:var(--c5,#7c3aed);opacity:.55}
+.sect-t.rkpg{display:flex;align-items:center;gap:8px;margin:18px 0 8px}
+.sect-t.rkpg:first-of-type{margin-top:4px}
+.sect-t.rkpg.late{color:var(--bad)}
+:root[data-theme="dark"] .sect-t.rkpg.late{color:#ff8f85}

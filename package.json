@@ -1,0 +1,7 @@
+{
+  "name": "reference-model",
+  "private": true,
+  "description": "Reference Model Explorer: the checks that run on every upload",
+  "scripts": { "test": "node tests/run.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
