@@ -57,7 +57,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-US');
 let CUR=10,DRF=11,PREV=10,HASDR=true,CL='',NL='',CEND='',CDATE='',CPAST=false;
-let D,N,M,K,A,P,nc,vb=10;
+let D,N,M,K,A,P,KM={},nc,vb=10;
+const KX=i=>(A[i]!=null?KM[i]:K[i])||[];
 
 
 const isC=i=>i<nc;
@@ -69,7 +70,7 @@ const defFor=i=>{const w=D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')];return (w&&w[i])
 function lastWording(i){if(!D.dv)return {t:'',v:''};const ks=Object.keys(D.dv).sort((a,b)=>vcmp(b,a));for(const k of ks){const t=D.dv[k][i];if(t)return {t,v:k}}return {t:'',v:''}}
 function vcmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let k=0;k<3;k++){const d=(x[k]||0)-(y[k]||0);if(d)return d}return 0}
 const isNew=m=>(m>>DRF&1)&&!(m>>PREV&1);
-const kidsOf=(i,d)=>(K[A[i]??i]||[]).filter(e=>on(e[1],d)&&on(M[e[0]],d));
+const kidsOf=(i,d)=>KX(i).filter(e=>on(e[1],d)&&on(M[e[0]],d));
 const sinceV=m=>{for(let b=0;b<12;b++)if(m>>b&1)return D.v[b].replace(/\.0$/,'');return ''};
 const kind=i=>{const t=D.dt[i]||'';if(/Enum$/.test(t))return 'Enumerated';return t.replace(/^MISMO/,'').replace(/_Base$/,'').replace(/([a-z])([A-Z])/g,'$1 $2')||'Other'};
 const SV={NoteAmount:'350000.00',NoteRatePercent:'6.2500',BaseLoanAmount:'340000.00',LoanIdentifier:'0012345678',FirstName:'Pat',LastName:'Rivera',CityName:'Denver',StateCode:'CO',PostalCode:'80202',AddressLineText:'123 Elm Street',PropertyEstimatedValueAmount:'437500.00',CurrentIncomeMonthlyTotalAmount:'9250.00',InitialPrincipalAndInterestPaymentAmount:'2155.01',LoanMaturityPeriodCount:'360',BorrowerBirthDate:'1985-04-12',ContactPointEmailValue:'pat@example.com',FullName:'Sample Mortgage Company LLC'};
@@ -103,6 +104,8 @@ function relSetup(){const R=D.rel||{},st=v=>(R[vl(v)]||{}).status||'published',L
  const dw=document.getElementById('dwarn');if(dw){dw.hidden=!HASDR;dw.textContent=HASDR?NL+' is a draft in public comment'+(CEND?(CPAST?'; its comment period ended '+CEND+'.':' through '+CEND+'.'):'.')+' Its schema is marked for MISMO members and workgroup participants only, and no implementation until it\'s final.':''}
  const sp=document.getElementById('stripeNote');if(sp)sp.textContent=HASDR?' The striped bar is the '+NL+' draft.':'';
  const dt=document.getElementById('draftLede');if(dt)dt.textContent=HASDR?'Everything here is new in the '+NL+' draft, compared with '+CL+'.':'Everything here is new in '+NL+', compared with '+vl(D.v[PREV])+'.';}
+/* counts behind the Proposals tips, from the newest release (computed, so they follow new releases) */
+let OSC=null;function OS(){if(OSC)return OSC;let lists=0,withOther=0,withDesc=0;for(const t in D.enums){const on=D.enums[t].filter(e=>e[1]>>DRF&1);if(!on.length||IX[t]==null||isC(IX[t]))continue;lists++;if(on.some(e=>e[0]==='Other')){withOther++;const d=IX[t+'OtherDescription'];if(d!=null&&(M[d]>>DRF&1))withDesc++}}return OSC={lists,withOther,withDesc}}
 const relStatus=b=>{const r=(D.rel||{})[vl(D.v[b])];if(!r)return '';if(r.status==='published')return (r.label||'Published')+(r.date?', '+fdate(r.date):'');return (r.label||'Draft')+(r.commentEnds?(b===DRF&&CPAST?', comment ended ':' until ')+fdate(r.commentEnds):'')};
 const commentLine=()=>HASDR?(CEND?(CPAST?'comment period ended '+CEND:'in public comment until '+CEND):'in public comment'):'';
 function prep(){
@@ -110,6 +113,13 @@ function prep(){
  N=D.names;M=D.mask;nc=D.nc;K={};A={};P={};
  for(const k in D.kids)K[+k]=D.kids[k];
  for(const k in D.alias)A[+k]=D.alias[k];
+ /* KX(i): the children a container shows, release by release. A container that reuses another's shape (an alias) shows
+    that shape's children only in the releases it reused it (D.am), and its own children in releases where it had its
+    own (ESCROW_PAID_TO and FEE_PAID_TO until 3.2, PLEDGED_ASSET in 3.0). */
+ KM={};for(const k in A){const x=+k,own=K[x]||[],am=D.am?D.am[x]:undefined;if(am===undefined){KM[x]=K[A[x]]||[];continue}
+  let ownAny=0;own.forEach(e=>ownAny|=e[1]);const mp=new Map(own.map(e=>[e[0],e[1]]));
+  for(const [c,m] of (K[A[x]]||[])){const v=m&am&~ownAny;if(v)mp.set(c,(mp.get(c)||0)|v)}
+  KM[x]=[...mp.entries()].map(([c,m])=>[c,m])}
  for(const k in K)for(const [c,m] of K[k])(P[c]=P[c]||[]).push([+k,m]);
 
  // reverse: alias nodes are parents of their type's kids too (for "used in")
@@ -118,7 +128,7 @@ const IX={};
 let prev,depth;
 function bfs(){prev=new Int32Array(N.length).fill(-1);depth=new Int16Array(N.length).fill(-1);const s=IX.MESSAGE;depth[s]=0;const q=[s];
  const pri=['LOANS','PARTIES','COLLATERALS','ASSETS'],pk=(a,b)=>{const x=pri.indexOf(N[a[0]]),y=pri.indexOf(N[b[0]]);return (x<0?9:x)-(y<0?9:y)};
- for(let h=0;h<q.length;h++){const x=q[h];let L=(K[A[x]??x]||[]);if(N[x]==='DEAL')L=L.slice().sort(pk);for(const [c,m] of L){if(!(on(m,true)))continue;if(depth[c]<0){depth[c]=depth[x]+1;prev[c]=x;q.push(c)}}}}
+ for(let h=0;h<q.length;h++){const x=q[h];let L=KX(x);if(N[x]==='DEAL')L=L.slice().sort(pk);for(const [c,m] of L){if(!(on(m,true)))continue;if(depth[c]<0){depth[c]=depth[x]+1;prev[c]=x;q.push(c)}}}}
 function pathTo(i){const p=[];for(let x=i;x>=0;x=prev[x])p.unshift(x);return p}
 
 /* ---------- XML helpers ---------- */
@@ -141,7 +151,7 @@ function copyBtn(el,txt){el.addEventListener('click',async()=>{try{await navigat
 
 /* ---------- KPI ---------- */
 const kpi=(l,v,s)=>'<div class="kpi"><span>'+esc(l)+'</span><b>'+esc(v)+'</b><small>'+esc(s||'')+'</small></div>';
-function count(b,cont){let n=0;for(let i=cont?0:nc;i<(cont?nc:N.length);i++)if(M[i]>>b&1)n++;return n}
+function count(b,cont){let n=0;for(let i=cont?0:nc;i<(cont?nc:N.length);i++)if(M[i]>>b&1&&i!==IX.MESSAGE)n++;return n}   /* MISMO's dictionaries don't count MESSAGE, the root, as a container */
 function enumCount(b){let n=0;for(const t in D.enums)for(const e of D.enums[t])if(e[1]>>b&1)n++;return n}
 
 /* =================== EXPLORE =================== */
@@ -156,7 +166,8 @@ function go(i){ // navigate to node i from current view
  if(isC(i)&&kidsOf(i).length){setStack(stack.concat(i))}
  else{sel=i;markSel();insp()}
 }
-function fit(t,px,fs){const max=Math.max(3,Math.floor(px/(fs*.6)));return t.length>max?t.slice(0,max-1)+'…':t}
+/* shorten a label to fit px, measured with the real font (capitals and bold run wider than a fixed estimate) */
+let FITC=null;function fit(t,px,fs,bold){t=String(t);try{FITC=FITC||document.createElement('canvas').getContext('2d');FITC.font=(bold?'600 ':'')+fs+'px "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif';if(FITC.measureText(t).width<=px)return t;let n=t.length-1;while(n>2&&FITC.measureText(t.slice(0,n)+'…').width>px)n--;return t.slice(0,n)+'…'}catch(e){const max=Math.max(3,Math.floor(px/(fs*.66)));return t.length>max?t.slice(0,max-1)+'…':t}}
 function draw(){
  cancelAnimationFrame(raf);parts=[];
  const W=$('#orbw').clientWidth;lastW=W;if(!W)return;
@@ -259,7 +270,7 @@ function insp(){
  if(A[i]!=null)tags.push('<span class="tag t-v">Uses '+esc(N[A[i]])+'</span>');
  let h='<div class="itags">'+tags.join('')+'</div><h2>'+esc(N[i])+'</h2>';
  if(pathIdx.length>1)h+='<div class="xp">'+pathIdx.map((x,k)=>k===pathIdx.length-1?'<b>'+esc(N[x])+'</b>':esc(N[x])).join(' / ')+'</div>';
- const lw=!D.def[i]?lastWording(i):null;const def=(defFor(i)+(lw&&lw.t&&defFor(i)===lw.t&&!(D.dv[D.v[vb].replace(/\.0$/,'')]||{})[i]?' (As worded in '+lw.v+', the last release that had it.)':''))||(m&&!(m>>DRF&1)?'This item was retired before any release whose dictionary is loaded here.':'')||(i===IX.MESSAGE?'The root of every MISMO XML document. It carries deal sets, document sets, relationships and system signatures.':'');
+ const lw=!D.def[i]?lastWording(i):null;const def=(defFor(i)+(lw&&lw.t&&defFor(i)===lw.t&&!(D.dv[D.v[vb].replace(/\.0$/,'')]||{})[i]?(M[i]>>DRF&1?' (From the '+lw.v+' dictionary; later dictionaries don\'t define it.)':' (As worded in '+lw.v+', the last release that had it.)'):''))||(m&&!(m>>DRF&1)?'This item was retired before any release whose dictionary is loaded here.':'')||(i===IX.MESSAGE?'The root of every MISMO XML document. It carries deal sets, document sets, relationships and system signatures.':'');
  h+=def?'<p class="def" style="margin-top:10px">'+esc(def)+'</p>':'';
  const parents=(P[i]||[]).filter(e=>on(e[1]));
  const uniqP=[...new Set(parents.map(e=>e[0]))].sort((a,b)=>N[a].localeCompare(N[b]));
@@ -284,19 +295,19 @@ $('#insp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(b.dataset.up){const p=+b.dataset.up;const pp=pathToV(p,vb);if(pp[0]===IX.MESSAGE)setStack(pp,sel)}});
 const PV={};function bfsV(b){if(PV[b])return PV[b];const pr=new Int32Array(N.length).fill(-1),dp=new Int16Array(N.length).fill(-1);const s=IX.MESSAGE;dp[s]=0;const q=[s];
  const pri=['LOANS','PARTIES','COLLATERALS','ASSETS'],pk=(a,c)=>{const x=pri.indexOf(N[a[0]]),y=pri.indexOf(N[c[0]]);return (x<0?9:x)-(y<0?9:y)};
- for(let h=0;h<q.length;h++){const x=q[h];let L=(K[A[x]??x]||[]);if(N[x]==='DEAL')L=L.slice().sort(pk);for(const [c,m] of L){if(!(m>>b&1)||!(M[c]>>b&1))continue;if(dp[c]<0){dp[c]=dp[x]+1;pr[c]=x;q.push(c)}}}
+ for(let h=0;h<q.length;h++){const x=q[h];let L=KX(x);if(N[x]==='DEAL')L=L.slice().sort(pk);for(const [c,m] of L){if(!(m>>b&1)||!(M[c]>>b&1))continue;if(dp[c]<0){dp[c]=dp[x]+1;pr[c]=x;q.push(c)}}}
  let md=0;for(let i=nc;i<N.length;i++)if(M[i]>>b&1&&dp[i]+1>md)md=dp[i]+1;return PV[b]={pr,dp,md}}
 function pathToV(i,b){const {pr}=bfsV(b);const p=[];for(let x=i;x>=0;x=pr[x])p.unshift(x);return p[0]===IX.MESSAGE?p:[]}
 const maxDepthV=b=>bfsV(b).md;
 const lastV=m=>{for(let b=11;b>=0;b--)if(m>>b&1)return D.v[b].replace(/\.0$/,'');return ''};
 function vstrip(){const cn=b=>count(b,false);$('#vstrip').innerHTML=D.v.map((v,b)=>'<button type="button" data-vb="'+b+'" aria-pressed="'+(b===vb)+'"'+(b===DRF&&HASDR?' class="dr"':'')+' title="'+fmt(cn(b))+' data points"><span>'+v.replace(/\.0$/,'')+'</span><small>'+(b===CUR?'Current':b===DRF&&HASDR?'Draft':fmt(cn(b)))+'</small></button>').join('');
  const on1=$('#vstrip [aria-pressed=true]');if(on1)on1.scrollIntoView({block:'nearest',inline:'nearest'})}
-function setVersion(b){vb=b;let st=[stack[0]];for(let k=1;k<stack.length;k++){const x=stack[k],pa=stack[k-1];const e=(K[A[pa]??pa]||[]).find(e=>e[0]===x);if(e&&(e[1]>>b&1)&&(M[x]>>b&1))st.push(x);else break}
+function setVersion(b){vb=b;let st=[stack[0]];for(let k=1;k<stack.length;k++){const x=stack[k],pa=stack[k-1];const e=KX(pa).find(e=>e[0]===x);if(e&&(e[1]>>b&1)&&(M[x]>>b&1))st.push(x);else break}
  let s2=sel;if(!(M[s2]>>b&1)||(!st.includes(s2)&&!kidsOf(st[st.length-1]).some(e=>e[0]===s2)))s2=st[st.length-1];vstrip();setStack(st,s2)}
 $('#vstrip').addEventListener('click',e=>{const b=e.target.closest('[data-vb]');if(b)setVersion(+b.dataset.vb)});
 function kpiEx(){if(!stack.length)return;const f=stack[stack.length-1],ks=kidsOf(f),nC=ks.filter(e=>isC(e[0])).length,r=reach(f);
  $('#ek').innerHTML=kpi('You Are In',N[f],'level '+stack.length+' of up to '+maxDepthV(vb))+kpi('Directly Inside',fmt(nC)+' · '+fmt(ks.length-nC),'containers · data points')+kpi('Data Points Below',fmt(r),'everything nested under '+N[f])+kpi('Showing',VL(vb),vb===CUR?'the current published release':vb===DRF&&HASDR?commentLine():(D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')]?'definitions as worded in that release':'definitions in the newest release\'s wording'))}
-const RC={};function reach(f,d){const k=f+'|'+(d===undefined?vb:d);if(RC[k]!=null)return RC[k];const seen=new Uint8Array(N.length),q=[f];seen[f]=1;let n=0;for(let h=0;h<q.length;h++){for(const [c,m] of (K[A[q[h]]??q[h]]||[])){if(seen[c]||!on(m,d)||!on(M[c],d))continue;seen[c]=1;if(isC(c))q.push(c);else n++}}return RC[k]=n}
+const RC={};function reach(f,d){const k=f+'|'+(d===undefined?vb:d);if(RC[k]!=null)return RC[k];const seen=new Uint8Array(N.length),q=[f];seen[f]=1;let n=0;for(let h=0;h<q.length;h++){for(const [c,m] of KX(q[h])){if(seen[c]||!on(m,d)||!on(M[c],d))continue;seen[c]=1;if(isC(c))q.push(c);else n++}}return RC[k]=n}
 let maxDepth=0;
 
 /* search */
@@ -309,7 +320,7 @@ q.addEventListener('input',()=>{hitList=searchAny(q.value,40);hitOn=0;renderHits
 function searchAny(t,limit){t=t.trim().toLowerCase().replace(/[\s_]+/g,'');if(t.length<2)return[];const a=[],b=[];for(let i=0;i<N.length;i++){if(!M[i])continue;const n=N[i].toLowerCase().replace(/_/g,'');const k=n.indexOf(t);if(k===0)a.push(i);else if(k>0)b.push(i)}
  return a.sort((x,y)=>N[x].length-N[y].length).concat(b.sort((x,y)=>N[x].length-N[y].length)).slice(0,limit)}
 function renderHits(){if(!hitList.length){hits.hidden=true;return}hits.hidden=false;hits.innerHTML=hitList.map((i,k)=>'<button type="button" data-h="'+i+'" class="'+(k===hitOn?'on':'')+'">'+esc(N[i])+'<small>'+(isC(i)?'Container':'Data point')+(!(M[i]>>vb&1)?' · not in '+esc(VL(vb)):'')+'</small></button>').join('')}
-function pick(i){hits.hidden=true;q.value='';if(!(M[i]>>vb&1)){let b=11;while(b>0&&!(M[i]>>b&1))b--;vb=b;vstrip()}let p=pathToV(i,vb);if(!p.length)return;if(isC(i)&&kidsOf(i).length)setStack(p);else setStack(p.slice(0,-1),i);$('#orbw').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function pick(i){hits.hidden=true;q.value='';if(!(M[i]>>vb&1)){let b=DRF;while(b>0&&!(M[i]>>b&1))b--;vb=b;vstrip()}let p=pathToV(i,vb);if(!p.length)return;if(isC(i)&&kidsOf(i).length)setStack(p);else setStack(p.slice(0,-1),i);$('#orbw').scrollIntoView({behavior:'smooth',block:'nearest'})}
 hits.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)pick(+b.dataset.h)});
 q.addEventListener('keydown',e=>{if(hits.hidden)return;if(e.key==='ArrowDown'){hitOn=Math.min(hitList.length-1,hitOn+1);renderHits();e.preventDefault()}else if(e.key==='ArrowUp'){hitOn=Math.max(0,hitOn-1);renderHits();e.preventDefault()}else if(e.key==='Enter'){pick(hitList[hitOn]);e.preventDefault()}else if(e.key==='Escape'){hits.hidden=true}});
 document.addEventListener('click',e=>{if(!e.target.closest('.findbox'))hits.hidden=true});
@@ -390,7 +401,7 @@ function arcs(){const s=$('#arcsvg'),W=s.clientWidth||520;if(!W)return;
  const fy=k=>10+(k+.5)*(H-20)/F.length,ty=k=>10+(k+.5)*(H-20)/T.length;
  const lx=Math.min(250,W*.36),rx=W-Math.min(230,W*.38);const AL=x=>/^DocumentData/.test(x)?'Any data point':x;
  let h='';D.arcs.forEach((a,j)=>{const y1=fy(F.indexOf(a[2])),y2=ty(T.indexOf(a[3]));h+='<path data-a="'+j+'" d="M'+lx+','+y1+'C'+(lx+(rx-lx)*.5)+','+y1+' '+(lx+(rx-lx)*.5)+','+y2+' '+rx+','+y2+'" fill="none" stroke="var(--c1)" stroke-opacity=".38" stroke-width="1.4"/>'});
- h+=F.map((f,k)=>'<circle cx="'+lx+'" cy="'+fy(k)+'" r="4" fill="var(--c2)"/><text x="'+(lx-8)+'" y="'+fy(k)+'" dy=".35em" text-anchor="end" fill="var(--ink)" font-weight="600">'+esc(fit(AL(f),lx-12,11.5))+'</text>').join('');
+ h+=F.map((f,k)=>'<circle cx="'+lx+'" cy="'+fy(k)+'" r="4" fill="var(--c2)"/><text x="'+(lx-8)+'" y="'+fy(k)+'" dy=".35em" text-anchor="end" fill="var(--ink)" font-weight="600">'+esc(fit(AL(f),lx-14,11.5,true))+'</text>').join('');
  h+=T.map((t,k)=>'<circle cx="'+rx+'" cy="'+ty(k)+'" r="3" fill="var(--c1)"/><text x="'+(rx+8)+'" y="'+ty(k)+'" dy=".35em" fill="var(--ink-2)">'+esc(fit(t,W-rx-12,11.5))+'</text>').join('');
  s.innerHTML='<g>'+h+'</g>';
  s.onpointermove=e=>{const p=e.target.closest('[data-a]');s.querySelectorAll('path').forEach(x=>{x.setAttribute('stroke-opacity',p?(x===p?1:.12):.38);x.setAttribute('stroke-width',x===p?2.6:1.4)});if(p){const a=D.arcs[+p.dataset.a];$('#arcl').innerHTML='<b>'+esc(a[0])+'</b> · '+esc(a[1])}};
@@ -413,9 +424,9 @@ function rulesFor(){const C=[],P=[];for(let i=0;i<N.length;i++)if(M[i]>>CUR&1)(i
  ['Extend Without Breaking','1,616 containers carry an <code>EXTENSION</code> with a <code>MISMO</code> slot and an <code>OTHER</code> slot, so partners can add data without changing the schema.'],
  ['Versions Travel With the Data','<code>MISMOReferenceModelIdentifier</code> and <code>MISMOLogicalDataDictionaryIdentifier</code> on MESSAGE record which release a message follows.']].map(r=>[r[0],wb(r[1])])}
 const RN={'3.6.0':['Candidate Recommendation, May 2023',['Updated Uniform Appraisal Dataset (UAD) support for the GSEs','Added, changed and fixed data points, enumerations and containers','The foundation for most MISMO standards in use today']],
- '3.6.1':['Candidate Recommendation, May 2025',['Credit modernization and bi-merge data','Appraisal Procurement Dataset and reconsideration of value tracking','V3 SMART Doc® Security Instrument and HELOC Agreement','Reverse mortgage, housing counseling and fee type additions','Package includes YAML files that follow the OpenAPI specification']],
- '3.6.2':['Minor release, additive only',['MISMO Loan Boarding Data Segment','More Credit Score Model Names and Credit Report Types','MISMO Unique IDs included; backward compatible with 3.6.1']],
- '3.6.3':['Candidate Recommendation, June 2, 2026',['Nothing removed from 3.6.2; every 3.6.2 link is still present','Members get the full package in the Resource Library']],
+ '3.6.1':['Candidate Recommendation, May 2025',['Credit requests that tell buying power apart from credit eligibility','Appraisal Procurement Dataset and reconsideration of value tracking','Electronic Security Instrument and HELOC Agreement specifications (SMART Doc®)','Reverse mortgage, housing counseling and new fee types']],
+ '3.6.2':['Minor release, additive only',['MISMO Loan Boarding Data Segment','More Credit Score Model Names and Credit Report Types','AVM confidence score, housing counseling and VA Form 26-1820 support','MISMO Unique IDs included; backward compatible with 3.6.1']],
+ '3.6.3':['Candidate Recommendation, June 2, 2026',['Servicing, property data and VA workflow enhancements','Nothing removed from 3.6.2; every 3.6.2 link is still present','Members get the full package in the Resource Library']],
  '3.6.4':['',['Title and settlement pricing requests and quotes','Closing, recording and title policy quotes','Property visit instructions, MI service and VA loan additions']]};
 function releases(){
  const V=D.v,mk=(lbl,fn,unit)=>{const vals=V.map((v,b)=>fn(b)),mx=Math.max(...vals);
@@ -546,7 +557,7 @@ function checks(p){const C=[],n=p.name,cw=cwOf(n);
  if(p.dtype==='Enumerated'){const live=p.values.filter(v=>!v.gone);
   if(live.length<2)add('bad','List at least two allowed values.');else add('ok',live.length+' allowed values.');
   const badv=live.filter(v=>!/^[A-Z][A-Za-z0-9]*$/.test(v.v));if(badv.length)add('warn','Allowed values are usually UpperCamelCase, like FirstLien: '+badv.map(v=>esc(v.v)).join(', ')+'.');
-  if(live.some(v=>v.v==='Other'))add('tip','Include '+esc(n||'the name')+'OtherDescription too. 699 of the 700 lists with Other have one.');else add('tip','700 of 970 lists include Other, for values not on the list.');
+  if(live.some(v=>v.v==='Other'))add('tip','Include '+esc(n||'the name')+'OtherDescription too. '+fmt(OS().withDesc)+' of the '+fmt(OS().withOther)+' lists with Other have one.');else add('tip',fmt(OS().withOther)+' of '+fmt(OS().lists)+' lists include Other, for values not on the list.');
   if(p.values.some(v=>v.gone))add('warn','Removing allowed values isn\'t backward compatible.');}
  if(p.kind==='rev'&&pTargetI!=null){const od=D.def[pTargetI]||'';if(p.definition&&p.definition!==od)add('tip','The definition changes from the '+NL+' wording.')}
  if(!p.reason)add('warn','Add the business need, so reviewers know why.');

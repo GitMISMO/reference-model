@@ -2,6 +2,8 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-12: Accuracy and bug audit. Early releases now show ESCROW_PAID_TO, FEE_PAID_TO and PLEDGED_ASSET with the children they really had, and the allowed values that 3.0 to 3.2 kept in shared lists; Object URL is no longer shown as new in 3.6.4 (3.6.0 to 3.6.3 had it); MESSAGE no longer says it was retired; release notes for 3.6.1 and 3.6.2 match MISMO's announcements; the Proposals tips' counts are computed; the Send Once card, the release cards and the relationship labels fit at laptop and phone widths.
+
 - 2026-12-12: Nothing in the page names a release any more: the menu (What <release> Adds), the version row, dates, the comment-period warning and every count follow sources/releases.json and the newest files, so a new release or a draft going final needs no page change. System Health flags a comment period that has ended while the release still shows as a draft.
 
 - 2026-12-12: Send Once, Read Everywhere: the value now crosses at an easy pace and each receiver lights up as it arrives, then pauses (was a quick short loop). What's in the Package shows all 12 releases, 3.6.4 included.

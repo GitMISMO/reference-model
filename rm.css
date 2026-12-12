@@ -45,7 +45,7 @@
 #app .pic .sub{font-size:18px;color:#cfe3f1;margin:0 0 22px}
 #app .plain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:4px 0 28px}
 @media(max-width:900px){#app .plain{grid-template-columns:minmax(0,1fr)}}
-#app .pl{background:#f6fafd;color:#0d314c;border-radius:8px;padding:18px;display:flex;flex-direction:column;animation:jin .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*150ms)}
+#app .pl{container-type:inline-size;background:#f6fafd;color:#0d314c;border-radius:8px;padding:18px;display:flex;flex-direction:column;animation:jin .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*150ms)}
 #app .pl .k{font-size:13px;font-weight:600;color:#2477b8}
 #app .pl h3{font-size:21px;margin:2px 0 4px;color:#0d314c}
 #app .pl p{margin:0 0 12px;font-size:14.5px;color:#456179}
@@ -160,7 +160,7 @@
 #app .crumbs button[aria-current]{color:#fff;font-weight:600}
 #app .crumbs i{color:rgba(169,216,243,.5);font-style:normal}
 #app .vstrip{display:flex;gap:4px;overflow-x:auto;margin:2px 0 10px;padding-bottom:2px}
-#app .vstrip button{flex:none;background:rgba(116,191,235,.08);border:1px solid rgba(116,191,235,.3);color:#a9d8f3;border-radius:5px;padding:5px 10px;font-size:13px;cursor:pointer;min-height:40px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:58px}
+#app .vstrip button{flex:1 0 50px;background:rgba(116,191,235,.08);border:1px solid rgba(116,191,235,.3);color:#a9d8f3;border-radius:5px;padding:5px 10px;font-size:13px;cursor:pointer;min-height:40px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:58px}
 #app .vstrip button small{font-size:10.5px;color:#7a9db4}
 #app .vstrip button[aria-pressed=true]{background:#74bfeb;color:#06202f;border-color:#74bfeb;font-weight:600}
 #app .vstrip button[aria-pressed=true] small{color:#0d314c}
@@ -323,8 +323,10 @@
 @keyframes rise{from{transform:scaleY(0)}}
 #app .xlab{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;font-size:10.5px;color:var(--ink-3);text-align:center;margin-top:4px}
 #app .tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-@media(max-width:1000px){#app .tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#app .tl{grid-template-columns:minmax(0,1fr)}}
+#app .tlw{container-type:inline-size}
+/* narrower than five comfortable columns: one row per release, facts on the left and notes on the right (no empty wells) */
+@container (max-width:1080px){#app .tl{grid-template-columns:minmax(0,1fr)}#app .tl .rc{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1fr);column-gap:22px;align-items:start}#app .tl .rc>ul{grid-column:2;grid-row:1/span 4;margin-top:4px}}
+@container (max-width:520px){#app .tl .rc{display:block}}
 #app .rc{border-top:4px solid var(--c1)}
 #app .rc.dr{border-top-color:var(--c2)}
 #app .rc.cu{border-top-color:var(--sky)}
@@ -384,7 +386,7 @@
 @media(max-width:980px){#app .pgrid{grid-template-columns:minmax(0,1fr)}}
 #app .pf h2{font-size:20px;margin-bottom:4px}
 #app .pf .lede{margin:0 0 14px;font-size:14.5px}
-#app .mode{display:inline-flex;border:1px solid var(--border-strong);border-radius:5px;overflow:hidden;margin-bottom:14px}
+#app .mode{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--border-strong);border-radius:5px;overflow:hidden;margin-bottom:14px}
 #app .mode button{background:var(--surface);border:0;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap;min-height:40px}
 #app .mode button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:600}
 :root[data-theme=dark] #app .mode button[aria-pressed=true]{background:var(--sky);color:#06202f}
@@ -480,3 +482,6 @@
 #app .rw.warn{border-left-color:var(--warn)}
 #app .rw b{display:block;font-size:17px}#app .rw span{display:block;font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
 #app .rw small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:4px;overflow-wrap:anywhere}
+
+/* Send Once, Read Everywhere on a narrow card: the value sits under each receiver's name (Dec 12 sweep: values ran past the card at 1024 wide) */
+@container (max-width:360px){#app .flowv{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px}#app .rcv div{flex-direction:column;gap:0;padding:4px 7px;font-size:12px}#app .snd{font-size:12.5px;padding:8px 5px}#app .snd small{font-size:10.5px}}
