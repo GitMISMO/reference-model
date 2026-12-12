@@ -2,6 +2,8 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-12: Nothing in the page names a release any more: the menu (What <release> Adds), the version row, dates, the comment-period warning and every count follow sources/releases.json and the newest files, so a new release or a draft going final needs no page change. System Health flags a comment period that has ended while the release still shows as a draft.
+
 - 2026-12-12: Send Once, Read Everywhere: the value now crosses at an easy pace and each receiver lights up as it arrives, then pauses (was a quick short loop). What's in the Package shows all 12 releases, 3.6.4 included.
 
 - 2026-12-12: Every earlier release (3.0 to 3.6.3) now shows its own definitions, from its own dictionary or schema. Items retired before 3.6.4 show the wording from the last release that had them. What's in the Package lists where each release's wording came from and how it compares with that release's schema.

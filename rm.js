@@ -56,19 +56,19 @@ const hm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-dig
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-US');
-const CUR=10,DRF=11;
+let CUR=10,DRF=11,PREV=10,HASDR=true,CL='',NL='',CEND='',CDATE='',CPAST=false;
 let D,N,M,K,A,P,nc,vb=10;
 
 
 const isC=i=>i<nc;
 const on=(m,d)=>d===true?((m>>CUR&1)||(m>>DRF&1)):d===false?(m>>CUR&1):(m>>(typeof d==='number'?d:vb)&1);
 const isNewV=m=>vb>0&&(m>>vb&1)&&!(m>>(vb-1)&1);
-const VL=b=>D.v[b].replace(/\.0$/,'')+(b===11?' Draft':'');
+const vl=v=>String(v).replace(/\.0$/,'');const VL=b=>vl(D.v[b])+(b===DRF&&HASDR?' Draft':'');const DL=()=>NL+(HASDR?' draft':'');
 const defFor=i=>{const w=D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')];return (w&&w[i])||D.def[i]||lastWording(i).t};
 /* an item retired before the newest release: the wording from the last release that had it */
 function lastWording(i){if(!D.dv)return {t:'',v:''};const ks=Object.keys(D.dv).sort((a,b)=>vcmp(b,a));for(const k of ks){const t=D.dv[k][i];if(t)return {t,v:k}}return {t:'',v:''}}
 function vcmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let k=0;k<3;k++){const d=(x[k]||0)-(y[k]||0);if(d)return d}return 0}
-const isNew=m=>(m>>DRF&1)&&!(m>>CUR&1);
+const isNew=m=>(m>>DRF&1)&&!(m>>PREV&1);
 const kidsOf=(i,d)=>(K[A[i]??i]||[]).filter(e=>on(e[1],d)&&on(M[e[0]],d));
 const sinceV=m=>{for(let b=0;b<12;b++)if(m>>b&1)return D.v[b].replace(/\.0$/,'');return ''};
 const kind=i=>{const t=D.dt[i]||'';if(/Enum$/.test(t))return 'Enumerated';return t.replace(/^MISMO/,'').replace(/_Base$/,'').replace(/([a-z])([A-Z])/g,'$1 $2')||'Other'};
@@ -90,7 +90,23 @@ async function load(){
    HEALTH.modelErr=e.code||e.message;throw e}}
 }
 
+/* which release is current and which is in comment: sources/releases.json, through model.json (D.rel). A release not
+   listed there counts as published. Everything that names a release reads these, so a new release needs no page change. */
+function fdate(d){const [y,m,dd]=d.split('-').map(Number);return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+dd+', '+y}
+function relSetup(){const R=D.rel||{},st=v=>(R[vl(v)]||{}).status||'published',L=D.v.length-1;
+ DRF=L;let c=L;while(c>0&&st(D.v[c])!=='published')c--;CUR=c;HASDR=CUR!==DRF;PREV=HASDR?CUR:L-1;
+ CL=vl(D.v[CUR]);NL=vl(D.v[DRF]);const rn=R[NL]||{},rc=R[CL]||{};CEND=rn.commentEnds?fdate(rn.commentEnds):'';CDATE=rc.date?fdate(rc.date):'';
+ CPAST=!!(HASDR&&rn.commentEnds&&Date.now()>Date.parse(rn.commentEnds+'T23:59:59-05:00'));vb=CUR;
+ document.querySelectorAll('.rvN').forEach(e=>e.textContent=NL);document.querySelectorAll('.rvC').forEach(e=>e.textContent=CL);document.querySelectorAll('.rvP').forEach(e=>e.textContent=vl(D.v[PREV]));
+ const nb=document.querySelector('[data-hq="draft"]');if(nb)nb.title='What '+NL+' Adds';
+ const pub=document.getElementById('pubLink');if(pub){pub.href='https://www.mismo.org/standards-resources/mismo-product/mismo-version-'+CL+'-reference-model';pub.innerHTML='Public '+esc(CL)+' Page&nbsp;→'}
+ const dw=document.getElementById('dwarn');if(dw){dw.hidden=!HASDR;dw.textContent=HASDR?NL+' is a draft in public comment'+(CEND?(CPAST?'; its comment period ended '+CEND+'.':' through '+CEND+'.'):'.')+' Its schema is marked for MISMO members and workgroup participants only, and no implementation until it\'s final.':''}
+ const sp=document.getElementById('stripeNote');if(sp)sp.textContent=HASDR?' The striped bar is the '+NL+' draft.':'';
+ const dt=document.getElementById('draftLede');if(dt)dt.textContent=HASDR?'Everything here is new in the '+NL+' draft, compared with '+CL+'.':'Everything here is new in '+NL+', compared with '+vl(D.v[PREV])+'.';}
+const relStatus=b=>{const r=(D.rel||{})[vl(D.v[b])];if(!r)return '';if(r.status==='published')return (r.label||'Published')+(r.date?', '+fdate(r.date):'');return (r.label||'Draft')+(r.commentEnds?(b===DRF&&CPAST?', comment ended ':' until ')+fdate(r.commentEnds):'')};
+const commentLine=()=>HASDR?(CEND?(CPAST?'comment period ended '+CEND:'in public comment until '+CEND):'in public comment'):'';
 function prep(){
+ relSetup();
  N=D.names;M=D.mask;nc=D.nc;K={};A={};P={};
  for(const k in D.kids)K[+k]=D.kids[k];
  for(const k in D.alias)A[+k]=D.alias[k];
@@ -259,7 +275,7 @@ function insp(){
  if(uniqP.length&&i!==IX.MESSAGE)h+='<h3>Found Inside</h3><div class="chips">'+uniqP.slice(0,60).map(p=>'<button type="button" data-up="'+p+'">'+esc(N[p])+'</button>').join('')+(uniqP.length>60?'<span>+'+(uniqP.length-60)+' more</span>':'')+'</div>';
  const pc=cont?pathIdx:pathIdx.slice(0,-1);
  const L=cont?shapeLines(i,pc):xmlFor(pc,i);
- if(vb<10)h+='<p class="def" style="font-size:13px;margin:14px 0 0;color:#a6c5d9">XML here follows the 3.6.4 schema\'s rules. Older schemas weren\'t checked.</p>';
+ if(vb<10)h+='<p class="def" style="font-size:13px;margin:14px 0 0;color:#a6c5d9">XML here follows the '+NL+' schema\'s rules. Older schemas weren\'t checked.</p>';
  h+='<div class="cbar"><h3>XML Shape'+(cont&&kidsOf(i).length>6?' · Sample of '+kidsOf(i).length:'')+'</h3><button type="button" class="copy" id="cp">Copy</button></div><div class="code">'+linesHTML(L)+'</div>';
  const el=$('#insp');el.innerHTML=h;copyBtn($('#cp'),linesText(L));
 }
@@ -273,13 +289,13 @@ const PV={};function bfsV(b){if(PV[b])return PV[b];const pr=new Int32Array(N.len
 function pathToV(i,b){const {pr}=bfsV(b);const p=[];for(let x=i;x>=0;x=pr[x])p.unshift(x);return p[0]===IX.MESSAGE?p:[]}
 const maxDepthV=b=>bfsV(b).md;
 const lastV=m=>{for(let b=11;b>=0;b--)if(m>>b&1)return D.v[b].replace(/\.0$/,'');return ''};
-function vstrip(){const cn=b=>count(b,false);$('#vstrip').innerHTML=D.v.map((v,b)=>'<button type="button" data-vb="'+b+'" aria-pressed="'+(b===vb)+'"'+(b===11?' class="dr"':'')+' title="'+fmt(cn(b))+' data points"><span>'+v.replace(/\.0$/,'')+'</span><small>'+(b===10?'Current':b===11?'Draft':fmt(cn(b)))+'</small></button>').join('');
+function vstrip(){const cn=b=>count(b,false);$('#vstrip').innerHTML=D.v.map((v,b)=>'<button type="button" data-vb="'+b+'" aria-pressed="'+(b===vb)+'"'+(b===DRF&&HASDR?' class="dr"':'')+' title="'+fmt(cn(b))+' data points"><span>'+v.replace(/\.0$/,'')+'</span><small>'+(b===CUR?'Current':b===DRF&&HASDR?'Draft':fmt(cn(b)))+'</small></button>').join('');
  const on1=$('#vstrip [aria-pressed=true]');if(on1)on1.scrollIntoView({block:'nearest',inline:'nearest'})}
 function setVersion(b){vb=b;let st=[stack[0]];for(let k=1;k<stack.length;k++){const x=stack[k],pa=stack[k-1];const e=(K[A[pa]??pa]||[]).find(e=>e[0]===x);if(e&&(e[1]>>b&1)&&(M[x]>>b&1))st.push(x);else break}
  let s2=sel;if(!(M[s2]>>b&1)||(!st.includes(s2)&&!kidsOf(st[st.length-1]).some(e=>e[0]===s2)))s2=st[st.length-1];vstrip();setStack(st,s2)}
 $('#vstrip').addEventListener('click',e=>{const b=e.target.closest('[data-vb]');if(b)setVersion(+b.dataset.vb)});
 function kpiEx(){if(!stack.length)return;const f=stack[stack.length-1],ks=kidsOf(f),nC=ks.filter(e=>isC(e[0])).length,r=reach(f);
- $('#ek').innerHTML=kpi('You Are In',N[f],'level '+stack.length+' of up to '+maxDepthV(vb))+kpi('Directly Inside',fmt(nC)+' · '+fmt(ks.length-nC),'containers · data points')+kpi('Data Points Below',fmt(r),'everything nested under '+N[f])+kpi('Showing',VL(vb),vb===10?'the current published release':vb===11?'in public comment until Jan 4, 2027':(D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')]?'definitions as worded in that release':'definitions in the newest release\'s wording'))}
+ $('#ek').innerHTML=kpi('You Are In',N[f],'level '+stack.length+' of up to '+maxDepthV(vb))+kpi('Directly Inside',fmt(nC)+' · '+fmt(ks.length-nC),'containers · data points')+kpi('Data Points Below',fmt(r),'everything nested under '+N[f])+kpi('Showing',VL(vb),vb===CUR?'the current published release':vb===DRF&&HASDR?commentLine():(D.dv&&D.dv[D.v[vb].replace(/\.0$/,'')]?'definitions as worded in that release':'definitions in the newest release\'s wording'))}
 const RC={};function reach(f,d){const k=f+'|'+(d===undefined?vb:d);if(RC[k]!=null)return RC[k];const seen=new Uint8Array(N.length),q=[f];seen[f]=1;let n=0;for(let h=0;h<q.length;h++){for(const [c,m] of (K[A[q[h]]??q[h]]||[])){if(seen[c]||!on(m,d)||!on(M[c],d))continue;seen[c]=1;if(isC(c))q.push(c);else n++}}return RC[k]=n}
 let maxDepth=0;
 
@@ -303,27 +319,27 @@ const ro=new ResizeObserver(()=>{const w=$('#orbw').clientWidth;if(w&&Math.abs(w
 const PICKS=['AddressLineText','BorrowerBirthDate','CityName','CurrentIncomeMonthlyTotalAmount','FirstName','LienPriorityType','LoanIdentifier','LoanPurposeType','MortgageType','NoteAmount','NoteRatePercent','PartyRoleType','PropertyEstimatedValueAmount'];
 let fSel=null;
 function fList(){const t=$('#fq').value;let L=t.trim().length>=2?search(t,200,true):PICKS.map(n=>IX[n]).filter(i=>i!=null);
- $('#fcount').textContent=t.trim().length>=2?(L.length>=200?'First 200 matches':fmt(L.length)+' matches'):'Popular data points, or search all '+fmt(count(DRF,false))+' (3.6.4 draft included)';
- $('#fres').innerHTML=L.map(i=>{const p=pathTo(i);return '<button type="button" data-f="'+i+'"'+(i===fSel?' aria-current="true"':'')+'>'+esc(N[i])+'<small>'+esc(N[p[p.length-2]]||'')+(isNew(M[i])?' · 3.6.4 draft':'')+'</small></button>'}).join('')}
+ $('#fcount').textContent=t.trim().length>=2?(L.length>=200?'First 200 matches':fmt(L.length)+' matches'):'Popular data points, or search all '+fmt(count(DRF,false))+' ('+DL()+' included)';
+ $('#fres').innerHTML=L.map(i=>{const p=pathTo(i);return '<button type="button" data-f="'+i+'"'+(i===fSel?' aria-current="true"':'')+'>'+esc(N[i])+'<small>'+esc(N[p[p.length-2]]||'')+(isNew(M[i])?' · '+DL():'')+'</small></button>'}).join('')}
 $('#fq').addEventListener('input',fList);
 $('#fres').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){fSel=+b.dataset.f;fList();fDet()}});
 function fDet(){const i=fSel,p=pathTo(i),m=M[i];
  const e=(D.enums[N[i]]||[]).filter(x=>on(x[1],true));
  const pe=(P[i]||[]).filter(x=>on(x[1],true));const pnew=new Set(pe.filter(x=>isNew(x[1])).map(x=>x[0]));const parents=[...new Set(pe.map(x=>x[0]))].sort((a,b)=>N[a].localeCompare(N[b]));
- let h='<div class="ftags"><span class="tag">'+esc(kind(i))+'</span><span class="tag">Since '+esc(sinceV(m))+'</span>'+(e.length?'<span class="tag en">'+fmt(e.length)+' allowed values</span>':'')+'<span class="tag">'+fmt(D.xc[i])+' places in the schema</span>'+(isNew(m)?'<span class="tag nw">New in 3.6.4 Draft</span>':'')+'</div>';
+ let h='<div class="ftags"><span class="tag">'+esc(kind(i))+'</span><span class="tag">Since '+esc(sinceV(m))+'</span>'+(e.length?'<span class="tag en">'+fmt(e.length)+' allowed values</span>':'')+'<span class="tag">'+fmt(D.xc[i])+' places in the schema</span>'+(isNew(m)?'<span class="tag nw">New in '+esc(NL)+(HASDR?' Draft':'')+'</span>':'')+'</div>';
  h+='<h2>'+esc(N[i])+'</h2><p class="def">'+esc(D.def[i]||'')+'</p>';
  h+='<h3>Shortest Path From MESSAGE · '+(p.length)+' Levels</h3>'+((D.xc[i]||0)>1?'<p class="sv" style="margin:-4px 0 8px">'+esc(N[i])+' can appear in '+fmt(D.xc[i])+' places. This is the shortest route to it.</p>':'')+'<div class="nest">';
  let inner='<div class="nb leaf" style="--i:'+(p.length-1)+'"><span>'+esc(N[i])+'</span><b>'+esc(sample(i))+'</b></div>';
  for(let k=p.length-2;k>=0;k--)inner='<div class="nb" style="--i:'+k+'"><span>'+esc(N[p[k]])+'</span>'+inner+'</div>';
  h+=inner+'</div>';
  const L=xmlFor(p.slice(0,-1),i);
- h+='<div class="lbar2"><h3>XML</h3><button class="btn" type="button" id="fcp">Copy</button></div><div class="lcode">'+linesHTML(L)+'</div><div class="sv">Sample value for illustration. This XML validates against the 3.6.4 schema.</div>';
+ h+='<div class="lbar2"><h3>XML</h3><button class="btn" type="button" id="fcp">Copy</button></div><div class="lcode">'+linesHTML(L)+'</div><div class="sv">Sample value for illustration. This XML validates against the '+NL+' schema.</div>';
  if(e.length)h+='<h3>Allowed Values</h3><div class="lchips">'+e.map(x=>'<span class="'+(isNew(x[1])?'nw':'')+'">'+esc(x[0])+'</span>').join('')+'</div>';
- if(parents.length>1)h+='<h3>Also Held By '+fmt(parents.length)+' Containers</h3><div class="lchips">'+parents.map(x=>'<span'+(pnew.has(x)?' class="nw" title="New in 3.6.4 draft"':'')+'>'+esc(N[x])+'</span>').join('')+'</div>';
+ if(parents.length>1)h+='<h3>Also Held By '+fmt(parents.length)+' Containers</h3><div class="lchips">'+parents.map(x=>'<span'+(pnew.has(x)?' class="nw" title="New in '+DL()+'"':'')+'>'+esc(N[x])+'</span>').join('')+'</div>';
  h+='<div style="margin-top:18px"><button class="btn" type="button" id="fex">See It in the Explorer&nbsp;→</button></div>';
  $('#fdet').innerHTML=h;copyBtn($('#fcp'),linesText(L));
  $('#fex').addEventListener('click',()=>{goPage('explore');setTimeout(()=>pick(i),50)});
- $('#fk').innerHTML=kpi('Data Points to Search',fmt(count(DRF,false)),'3.6.3 plus the 3.6.4 draft')+kpi('This Path',p.length+' levels','MESSAGE down to '+N[i])+kpi('Places It Appears',fmt(D.xc[i]),'distinct paths in the schema')+kpi('Containers That Hold It',fmt(parents.length),'parents in the model');
+ $('#fk').innerHTML=kpi('Data Points to Search',fmt(count(DRF,false)),HASDR?CL+' plus the '+NL+' draft':'in '+NL)+kpi('This Path',p.length+' levels','MESSAGE down to '+N[i])+kpi('Places It Appears',fmt(D.xc[i]),'distinct paths in the schema')+kpi('Containers That Hold It',fmt(parents.length),'parents in the model');
 }
 
 /* =================== READS =================== */
@@ -365,7 +381,7 @@ function readsStatic(){
  const L=Object.entries(c).sort((a,b)=>a[0].localeCompare(b[0]));const mx=Math.max(...L.map(x=>x[1]));
  $('#dtbars').innerHTML=L.map(([k,v],j)=>'<div class="bar"><span>'+esc(k)+'</span><div class="tr"><i style="width:'+(v/mx*100)+'%;animation-delay:'+(j*30)+'ms'+(k==='Enumerated'?';background:var(--c4)':'')+'"></i></div><b>'+fmt(v)+'</b></div>').join('');
  const tot=L.reduce((s,x)=>s+x[1],0),en=c.Enumerated||0,str=c.String||0;
- $('#rk').innerHTML=kpi('Data Types in Use',L.length,'kinds of value in 3.6.3')+kpi('Enumerated',Math.round(en/tot*100)+'%',fmt(en)+' data points pick from a list')+kpi('Free Text',Math.round(str/tot*100)+'%',fmt(str)+' String data points')+kpi('Named Relationships',D.arcs.length,'arcroles linking containers');
+ $('#rk').innerHTML=kpi('Data Types in Use',L.length,'kinds of value in '+CL)+kpi('Enumerated',Math.round(en/tot*100)+'%',fmt(en)+' data points pick from a list')+kpi('Free Text',Math.round(str/tot*100)+'%',fmt(str)+' String data points')+kpi('Named Relationships',D.arcs.length,'arcroles linking containers');
  arcs();
 }
 function arcs(){const s=$('#arcsvg'),W=s.clientWidth||520;if(!W)return;
@@ -399,24 +415,24 @@ function rulesFor(){const C=[],P=[];for(let i=0;i<N.length;i++)if(M[i]>>CUR&1)(i
 const RN={'3.6.0':['Candidate Recommendation, May 2023',['Updated Uniform Appraisal Dataset (UAD) support for the GSEs','Added, changed and fixed data points, enumerations and containers','The foundation for most MISMO standards in use today']],
  '3.6.1':['Candidate Recommendation, May 2025',['Credit modernization and bi-merge data','Appraisal Procurement Dataset and reconsideration of value tracking','V3 SMART Doc® Security Instrument and HELOC Agreement','Reverse mortgage, housing counseling and fee type additions','Package includes YAML files that follow the OpenAPI specification']],
  '3.6.2':['Minor release, additive only',['MISMO Loan Boarding Data Segment','More Credit Score Model Names and Credit Report Types','MISMO Unique IDs included; backward compatible with 3.6.1']],
- '3.6.3':['Candidate Recommendation, June 2, 2026',['The current published release','Nothing removed from 3.6.2; every 3.6.2 link is still present','Members get the full package in the Resource Library']],
- '3.6.4':['Draft in public comment until Jan 4, 2027',['Title and settlement pricing requests and quotes','Closing, recording and title policy quotes','Property visit instructions, MI service and VA loan additions']]};
+ '3.6.3':['Candidate Recommendation, June 2, 2026',['Nothing removed from 3.6.2; every 3.6.2 link is still present','Members get the full package in the Resource Library']],
+ '3.6.4':['',['Title and settlement pricing requests and quotes','Closing, recording and title policy quotes','Property visit instructions, MI service and VA loan additions']]};
 function releases(){
  const V=D.v,mk=(lbl,fn,unit)=>{const vals=V.map((v,b)=>fn(b)),mx=Math.max(...vals);
-  return '<div class="card vb"><h3>'+lbl+'</h3><div class="tot">'+fmt(vals[0])+' in 3.0 → '+fmt(vals[10])+' in 3.6.3</div><div class="cols">'+vals.map((x,b)=>'<div title="'+V[b]+': '+fmt(x)+' '+unit+'"><i class="'+(b===11?'dr':b===10?'cu':'')+'" style="height:'+(x/mx*100)+'%;animation-delay:'+(b*45)+'ms"></i></div>').join('')+'</div><div class="xlab">'+V.map(v=>'<span>'+v.replace(/\.0$/,'')+'</span>').join('')+'</div></div>'};
+  return '<div class="card vb"><h3>'+lbl+'</h3><div class="tot">'+fmt(vals[0])+' in 3.0 → '+fmt(vals[CUR])+' in '+CL+'</div><div class="cols">'+vals.map((x,b)=>'<div title="'+V[b]+': '+fmt(x)+' '+unit+'"><i class="'+(b===DRF&&HASDR?'dr':b===CUR?'cu':'')+'" style="height:'+(x/mx*100)+'%;animation-delay:'+(b*45)+'ms"></i></div>').join('')+'</div><div class="xlab">'+V.map(v=>'<span>'+v.replace(/\.0$/,'')+'</span>').join('')+'</div></div>'};
  $('#growth').innerHTML=mk('Containers',b=>count(b,true),'containers')+mk('Data Points',b=>count(b,false),'data points')+mk('Enumerated Values',enumCount,'values');
  const add=(b,cont)=>{let n=0;for(let i=cont?0:nc;i<(cont?nc:N.length);i++)if(M[i]>>b&1&&!(M[i]>>(b-1)&1))n++;return n};
  const addE=b=>{let n=0;for(const t in D.enums)for(const e of D.enums[t])if(e[1]>>b&1&&!(e[1]>>(b-1)&1))n++;return n};
- $('#tl').innerHTML=['3.6.0','3.6.1','3.6.2','3.6.3','3.6.4'].map(v=>{const b=V.indexOf(v),r=RN[v];return '<div class="card rc'+(b===11?' dr':b===10?' cu':'')+'"><h3>Version '+v.replace(/\.0$/,'')+'</h3><div class="st">'+esc(r[0])+'</div><div class="adds">'+[[add(b,true),'container'],[add(b,false),'data point'],[addE(b),'value']].map(([x,w])=>'<span>+'+fmt(x)+' '+w+(x===1?'':'s')+'</span>').join('')+'</div><ul>'+r[1].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'}).join('');
+ $('#tl').innerHTML=V.slice(-5).map(v=>{const b=V.indexOf(v),r=RN[vl(v)]||RN[v]||['',[]],rs=relStatus(b);return '<div class="card rc'+(b===DRF&&HASDR?' dr':b===CUR?' cu':'')+'"><h3>Version '+v.replace(/\.0$/,'')+'</h3><div class="st">'+esc(rs||r[0])+'</div><div class="adds">'+[[add(b,true),'container'],[add(b,false),'data point'],[addE(b),'value']].map(([x,w])=>'<span>+'+fmt(x)+' '+w+(x===1?'':'s')+'</span>').join('')+'</div><ul>'+r[1].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'}).join('');
  const d0=count(0,false),d1=count(CUR,false);
- $('#vk').innerHTML=kpi('Version 3 Releases','12','3.0 through the 3.6.4 draft')+kpi('Data Point Growth','+'+Math.round((d1/d0-1)*100)+'%',fmt(d0)+' in 3.0 to '+fmt(d1)+' in 3.6.3')+kpi('Retired Over Time',fmt(D.dep[0]+D.dep[1]),fmt(D.dep[0])+' containers · '+fmt(D.dep[1])+' data points')+kpi('Current Release','3.6.3','published June 2, 2026');
+ $('#vk').innerHTML=kpi('Version 3 Releases',String(D.v.length),'3.0 through '+(HASDR?'the '+NL+' draft':NL))+kpi('Data Point Growth','+'+Math.round((d1/d0-1)*100)+'%',fmt(d0)+' in 3.0 to '+fmt(d1)+' in '+CL)+kpi('Retired Over Time',fmt(D.dep[0]+D.dep[1]),fmt(D.dep[0])+' containers · '+fmt(D.dep[1])+' data points')+kpi('Current Release',CL,CDATE?'published '+CDATE:'the newest published release');
 }
 
 /* =================== DRAFT =================== */
 function draftView(){
  const nC=[],nD=[];for(let i=0;i<N.length;i++)if(isNew(M[i]))(isC(i)?nC:nD).push(i);
  let nE=0;const byT=[];for(const t in D.enums){const v=D.enums[t].filter(e=>isNew(e[1]));if(v.length){nE+=v.length;byT.push([t,v,D.enums[t].some(e=>e[1]>>CUR&1)])}}
- $('#dk').innerHTML=kpi('New Containers','+'+nC.length,'in the 3.6.4 draft')+kpi('New Data Points','+'+nD.length,'in the 3.6.4 draft')+kpi('New Allowed Values','+'+nE,'across '+byT.length+' lists')+kpi('Comment Period','Jan 4, 2027','comments to info@mismo.org');
+ $('#dk').innerHTML=kpi('New Containers','+'+nC.length,'in '+(HASDR?'the ':'')+DL())+kpi('New Data Points','+'+nD.length,'in '+(HASDR?'the ':'')+DL())+kpi('New Allowed Values','+'+nE,'across '+byT.length+' lists')+(HASDR?kpi('Comment Period',CEND||'Open',CPAST?'ended; waiting to be published':'comments to info@mismo.org'):kpi('Compared With',vl(D.v[PREV]),'the release before it'));
  // anchors: existing containers with new edges
  const anchors=[];for(const k in K){const p=+k;if(isNew(M[p]))continue;const nw=K[p].filter(e=>isNew(e[1]));if(nw.length)anchors.push([p,nw.map(e=>e[0])])}
  anchors.sort((a,b)=>N[a[0]].localeCompare(N[b[0]]));
@@ -441,8 +457,8 @@ function inside(){
  const V=C.links?[[of(C.links,(C.linksMissingFromSchema||[]).length+(C.linksOnlyInSchema||[]).length),'Parent and child links match','Every container-to-child link in the comparison report is in the schema, and the schema has none the report lacks.'],[of(C.definitionsChecked,C.definitionMismatches),'Definitions match word for word','Dictionary definitions are identical to the schema\'s own documentation.'],[of(C.xmlExamplesValid+C.xmlExamplesInvalid,C.xmlExamplesInvalid),'XML examples validate','Every data point\'s example, written the way this page writes it, passes the schema.'],[of(C.allowedValueListsChecked,(C.allowedValueMismatches||[]).length),'Allowed-value lists match','Each list\'s values are the same in the report and the schema.'],[of(C.dataTypesChecked,(C.dataTypeMismatches||[]).length),'Data types match','Each data point has the same data type in the dictionary and the schema.'],[fmt(C.containers)+' · '+fmt(C.dataPoints),'Totals match the dictionary','Containers and data points in the newest release, the same as the dictionary\'s row counts.']]:[['Preview','Checks run on the real model','The preview\'s made-up model has no check results.'],['—','',''],['—','',''],['—','',''],['—','',''],['—','','']];
  $('#vgrid').innerHTML=V.map(v=>'<div class="vk"><b>'+v[0]+'</b><span>'+v[1]+'</span><small>'+v[2]+'</small></div>').join('');
  {const O=C.olderReleases||{},ks=Object.keys(O).sort(vcmp);$('#relw').innerHTML=ks.length?ks.map(k=>{const o=O[k],sch=o.checkedAgainstSchema;const bad=sch?sch-o.schemaAgrees:0;
-  return '<div class="rw'+(bad?' warn':'')+'"><b>'+esc(k)+'</b><span>'+fmt(o.definitions)+' definitions, '+fmt(o.wordedDifferently)+' worded differently from 3.6.4</span><small>'+(/^schema/.test(o.source)?'From its schema (no dictionary in its package)':'From '+esc(o.source))+(sch?' · '+(bad?fmt(o.schemaAgrees)+' of '+fmt(sch)+' match its schema; '+fmt(bad)+' differ in MISMO\'s own files':'all '+fmt(sch)+' match its schema'):'')+'</small></div>'}).join('')+'<div class="rw"><b>'+esc(VL(D.v.length-1))+'</b><span>'+fmt(C.definitionsChecked||0)+' definitions, the wording shown everywhere else</span><small>The draft in comment · '+(C.definitionMismatches?fmt(C.definitionsChecked-C.definitionMismatches)+' of '+fmt(C.definitionsChecked)+' match its schema':'all '+fmt(C.definitionsChecked||0)+' match its schema')+'</small></div>':'<div class="rw warn"><b>Only 3.6.4</b><span>No earlier release\'s files are loaded yet.</span></div>'}
- $('#ik').innerHTML=kpi('Files in the Package','7','Version 3.6.4, Resource Library')+kpi('Formats','3','XML, JSON and YAML schemas')+kpi('Who Can Use It','Members','draft in comment until Jan 4, 2027')+kpi('Dictionary Terms',fmt((LD.DataPoints||0)+(LD.Containers||0)),'data points and containers defined');
+  return '<div class="rw'+(bad?' warn':'')+'"><b>'+esc(k)+'</b><span>'+fmt(o.definitions)+' definitions, '+fmt(o.wordedDifferently)+' worded differently from '+esc(NL)+'</span><small>'+(/^schema/.test(o.source)?'From its schema (no dictionary in its package)':'From '+esc(o.source))+(sch?' · '+(bad?fmt(o.schemaAgrees)+' of '+fmt(sch)+' match its schema; '+fmt(bad)+' differ in MISMO\'s own files':'all '+fmt(sch)+' match its schema'):'')+'</small></div>'}).join('')+'<div class="rw"><b>'+esc(VL(D.v.length-1))+'</b><span>'+fmt(C.definitionsChecked||0)+' definitions, the wording shown everywhere else</span><small>'+(HASDR?'The draft in comment':'The newest release')+' · '+(C.definitionMismatches?fmt(C.definitionsChecked-C.definitionMismatches)+' of '+fmt(C.definitionsChecked)+' match its schema':'all '+fmt(C.definitionsChecked||0)+' match its schema')+'</small></div>':'<div class="rw warn"><b>Only '+esc(NL)+'</b><span>No earlier release\'s files are loaded yet.</span></div>'}
+ $('#ik').innerHTML=kpi('Files in the Package','7','Version 3.6.4, Resource Library')+kpi('Formats','3','XML, JSON and YAML schemas')+kpi('Who Can Use It','Members',HASDR?'draft '+commentLine().replace(/^in public /,'in '):'full package; schema and dictionary are public')+kpi('Dictionary Terms',fmt((LD.DataPoints||0)+(LD.Containers||0)),'data points and containers defined');
 }
 
 /* =================== BUILT ON =================== */
@@ -466,7 +482,7 @@ function picture(){
  $('#jour').insertAdjacentHTML('beforeend',JOUR.map((j,k)=>'<div class="js'+(k===4?' last':'')+'" style="--i:'+k+'"><b>'+j[0]+'</b><strong>'+j[1]+'</strong><span>'+j[2]+'</span></div>').join(''));
  const dl=IX.DEAL;TMD=kidsOf(dl,false).filter(e=>isC(e[0])).map(([c])=>{const r=reach(c,false);const ex=kidsOf(c,false).map(e=>e[0]);return {c,v:Math.max(r,1),r}}).sort((a,b)=>b.v-a.v);
  ALLA=TMD.slice();
- $('#pk').innerHTML=kpi('Data Points',fmt(count(CUR,false)),'individual facts in 3.6.3')+kpi('Containers',fmt(count(CUR,true)),'groups that hold them')+kpi('Allowed Values',fmt(enumCount(CUR)),'in published lists')+kpi('Areas of a Deal',ALLA.length,'from the loan to the lawsuits');
+ $('#pk').innerHTML=kpi('Data Points',fmt(count(CUR,false)),'individual facts in '+CL)+kpi('Containers',fmt(count(CUR,true)),'groups that hold them')+kpi('Allowed Values',fmt(enumCount(CUR)),'in published lists')+kpi('Areas of a Deal',ALLA.length,'from the loan to the lawsuits');
  tmap();
 }
 function squarify(items,x,y,w,h){const out=[];const tot=items.reduce((s,a)=>s+a.v,0),sc=w*h/tot;let rest=items.map(a=>Object.assign({},a,{a:a.v*sc}));
@@ -523,7 +539,7 @@ function checks(p){const C=[],n=p.name,cw=cwOf(n);
   const sim=similar(n).filter(i=>N[i]!==p.target);if(sim.length)add('warn','Similar data points already exist: '+sim.map(i=>'<button type="button" data-ex="'+i+'">'+esc(N[i])+'</button>').join(', ')+'. Check one of these doesn\'t already cover it.');
  }
  const ci=IX[p.container];
- if(!p.container)add('bad','Choose the container it belongs in.');else if(ci==null||!isC(ci)||!on(M[ci],true))add('bad',esc(p.container)+' isn\'t a container in 3.6.3 or 3.6.4.');else add('ok',esc(p.container)+' is a container in the model.');
+ if(!p.container)add('bad','Choose the container it belongs in.');else if(ci==null||!isC(ci)||!on(M[ci],true))add('bad',esc(p.container)+' isn\'t a container in '+(HASDR?CL+' or '+NL:NL)+'.');else add('ok',esc(p.container)+' is a container in the model.');
  if(!p.dtype)add('bad','Choose a data type.');else if(cw&&CWT[cw]&&CWT[cw]!==p.dtype)add('warn','A name ending in '+cw+' is usually '+(CWT[cw]==='Enumerated'?'an enumerated list':'the '+CWT[cw]+' data type')+'.');else add('ok','The data type fits the class word.');
  if(p.definition.length<25)add('bad','Write a full definition.');else add('ok','There\'s a definition.');
  if(cw&&TIPS[cw])add('tip','Tip from the dictionary: '+TIPS[cw]+'.');
@@ -532,7 +548,7 @@ function checks(p){const C=[],n=p.name,cw=cwOf(n);
   const badv=live.filter(v=>!/^[A-Z][A-Za-z0-9]*$/.test(v.v));if(badv.length)add('warn','Allowed values are usually UpperCamelCase, like FirstLien: '+badv.map(v=>esc(v.v)).join(', ')+'.');
   if(live.some(v=>v.v==='Other'))add('tip','Include '+esc(n||'the name')+'OtherDescription too. 699 of the 700 lists with Other have one.');else add('tip','700 of 970 lists include Other, for values not on the list.');
   if(p.values.some(v=>v.gone))add('warn','Removing allowed values isn\'t backward compatible.');}
- if(p.kind==='rev'&&pTargetI!=null){const od=D.def[pTargetI]||'';if(p.definition&&p.definition!==od)add('tip','The definition changes from the 3.6.4 wording.')}
+ if(p.kind==='rev'&&pTargetI!=null){const od=D.def[pTargetI]||'';if(p.definition&&p.definition!==od)add('tip','The definition changes from the '+NL+' wording.')}
  if(!p.reason)add('warn','Add the business need, so reviewers know why.');
  return C}
 function pXmlLines(p){const ci=IX[p.container];if(ci==null||!isC(ci))return[];const path=pathTo(ci);if(!path.length||path[0]!==IX.MESSAGE)return[];
@@ -654,6 +670,7 @@ function renderHealth(){const now=Date.now(),L=[];
  L.push(HEALTH.propErr?healthLine('bad','Reading Proposals','Couldn\'t read data/proposals.json since '+hm(since('prop',true))+' ('+esc(HEALTH.propErr)+'). It tries again every 15 minutes.'):healthLine('ok','Reading Proposals',HEALTH.propAt?'Last read '+hm(HEALTH.propAt)+'; read again every 15 minutes while Proposals is open.':'Read when Proposals opens.'));
  L.push(HEALTH.lastSaveErr?healthLine('bad','Saving','The last save didn\'t go through ('+esc(HEALTH.lastSaveErr)+'). The proposal is kept in the browser and goes again on the next visit.'):healthLine('ok','Saving',HEALTH.lastSave?'Last saved '+hm(HEALTH.lastSave)+'.':'Nothing saved this visit.'));
  L.push(paused()?healthLine('warn','GitHub\'s Hourly Limit','Reading and saving are paused until about '+hm(PAUSE.until)+'. Nothing is lost; it all goes again by itself.'):healthLine('ok','GitHub\'s Hourly Limit','Not reached.'));
+ L.push(!HASDR?healthLine('ok','Release Status',esc(CL)+' is the newest release and is published.'):CPAST?healthLine('warn','Release Status',esc(NL)+'\'s comment period ended '+esc(CEND)+'. When it\'s published, set its status to published (with the date) in sources/releases.json, and add the final files if they changed.'):healthLine('ok','Release Status',esc(NL)+' is in public comment'+(CEND?' until '+esc(CEND):'')+'; '+esc(CL)+' is the current release.'));
  L.push(healthLine('ok','Incoming Connections','None. The model comes from MISMO\'s release files through this app\'s own Rebuild Model job; no other system sends it anything.'));
  L.push(healthLine('ok','Background Jobs','Rebuild Model (when release files are added) and Storage Check (daily), both in GitMISMO/reference-model-data. Failures go to the Failure Watcher.'));
  $('#hlist').innerHTML=L.join('');
@@ -663,16 +680,16 @@ function renderHealth(){const now=Date.now(),L=[];
 /* =================== HELP =================== */
 const HELP=[
  ['The Big Picture','What the Reference Model is, in plain terms: one name for every fact, one home for every fact, so every system reads a loan the same way. The map shows where the data lives inside a deal, sized by how many data points each area holds. Click a block to step into it.'],
- ['Explore the Model','Every container and data point, as a map. Click a container to step inside, click the center to step back, or search. The row of releases rebuilds the map for any Version 3 release from 3.0 to the 3.6.4 draft; orange marks what that release added. The panel on the right shows the definition, data type, allowed values, where it\'s found and the XML.'],
+ ['Explore the Model','Every container and data point, as a map. Click a container to step inside, click the center to step back, or search. The row of releases rebuilds the map for any Version 3 release from 3.0 to the newest ({NEWD}); orange marks what that release added. The panel on the right shows the definition, data type, allowed values, where it\'s found and the XML.'],
  ['Find a Data Point','Type a name and see its shortest path from MESSAGE as nested boxes, its definition, its allowed values and XML you can copy.'],
  ['How It Reads','A real loan snippet you can click line by line, the eight naming rules (with numbers counted from the model), the mix of data types and the named relationships.'],
  ['Releases','How the model grew from 3.0, with what each 3.6 release added.'],
- ['What 3.6.4 Adds','The draft release in public comment: new branches, data points and allowed values. Members and workgroup participants only until it\'s final.'],
+ ['What {NEW} Adds','{NEWDESC}'],
  ['What\'s in the Package','The files MISMO publishes with a release, and how this app was checked against them.'],
  ['Built on It','The GSE exchanges, MISMO datasets and document standards that use the model.'],
  ['Proposals','Draft a new data point or a change to one, with automatic checks against the model\'s own rules. Saving shares it with everyone who has access; it doesn\'t change the model. Withdraw sets a proposal aside, and it can be brought back.'],
  ['System Health','Whether the model and proposals can be read and saved, how full the files are, and the background jobs.']];
-function renderHelp(){$('#helpbody').innerHTML=HELP.map(h=>'<div class="card"><h3>'+esc(h[0])+'</h3><p>'+esc(h[1])+'</p></div>').join('')+
+function renderHelp(){const fill=t=>t.replace('{NEWD}',DL()).replace('{NEW}',NL).replace('{NEWDESC}',HASDR?'The draft release in public comment: new branches, data points and allowed values. Members and workgroup participants only until it\'s final.':'What the newest release added: new branches, data points and allowed values.');$('#helpbody').innerHTML=HELP.map(h=>'<div class="card"><h3>'+esc(fill(h[0]))+'</h3><p>'+esc(fill(h[1]))+'</p></div>').join('')+
  '<div class="card hwide"><h3>How It Connects</h3><p><b>Reads:</b> model/model.json in the private repository GitMISMO/reference-model-data, through the save relay (project key reference-model), after the resources.mismo.org sign-in. <b>Saves:</b> data/proposals.json and data/errors.json in the same repository. <b>Rebuilds:</b> the Rebuild Model job in that repository turns MISMO\'s release files in sources/ (data dictionary, version comparison report, XML schema) into model/model.json and checks it against the schema. <b>Sends:</b> nothing; no emails. <b>Team HQ</b> reads this page\'s title, description, theme color and figure boxes for its tile.</p></div>'+
  '<div class="card hwide"><h3>Where the Numbers Come From</h3><p>Every name, definition, data type, allowed value and release mark comes from MISMO\'s own Logical Data Dictionary and Version Comparison Report, checked against the XML Schema: every parent-and-child link, definition, data type and list of allowed values matches, and every XML example on the page validates. Definitions are the latest release\'s wording. Sample values in XML examples are illustrative.</p><p style="margin-top:8px;color:var(--ink-3)">Version '+esc(BUILD)+'</p></div>'}
 

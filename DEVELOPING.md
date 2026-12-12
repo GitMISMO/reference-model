@@ -52,6 +52,18 @@ data type and allowed value) and validates every data point's XML example; a mis
 Watcher sees it and the old model stays. **To add a release** (an older one for its own wording, or a new one),
 put its files in `sources/<version>/` of reference-model-data. The Rebuild Model job runs by itself on that upload.
 
+## New Releases
+
+Nothing in the page names a release. `sources/releases.json` in reference-model-data says where each release stands
+(`published` with its date, or `comment` with its comment end date; a release not listed counts as published), the
+Rebuild Model job copies it into model.json as `rel`, and `relSetup()` works out the newest release (`DRF`, `NL`), the
+current published one (`CUR`, `CL`), what "new" is compared with (`PREV`), and fills every label, the menu's
+"What <release> Adds", the version row, the dates and the comment-period warning. **When a draft goes final:** change its
+status to published with the date. **When a new draft comes:** add its folder of files (dictionary, comparison report,
+schema zip) and a `comment` line. System Health says when a comment period has ended and the status hasn't changed.
+The release notes on Releases (`RN`) and the package description on What's in the Package (`LAY`) are hand-written per
+release; a release without notes shows its counts only.
+
 ## How It Connects
 
 Every connection is in the **MISMO Connections Map**. This tool's rows: it reads `model/model.json` and reads and saves

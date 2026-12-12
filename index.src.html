@@ -111,9 +111,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     <button type="button" data-hq="releases" title="Releases">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13M9 20V9M14 20v-6M19 20V5M3 20h18"/></svg>
       <span>Releases</span></button>
-    <button type="button" data-hq="draft" title="What 3.6.4 Adds">
+    <button type="button" data-hq="draft" title="What's New">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
-      <span>What 3.6.4 Adds</span></button>
+      <span>What <span class="rvN">3.6.4</span> Adds</span></button>
     <button type="button" data-hq="inside" title="What&#39;s in the Package">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/></svg>
       <span>What&#39;s in the Package</span></button>
@@ -210,7 +210,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   <div class="rules" id="rules"></div>
  </div>
  <div class="sec two">
-  <div class="card"><h2 style="font-size:20px">What Kind of Value Each Data Point Holds</h2><p class="lede" style="margin:4px 0 14px">All 3.6.3 data points by data type, A to Z.</p><div class="bars" id="dtbars"></div></div>
+  <div class="card"><h2 style="font-size:20px">What Kind of Value Each Data Point Holds</h2><p class="lede" style="margin:4px 0 14px">All <span class="rvC">3.6.3</span> data points by data type, A to Z.</p><div class="bars" id="dtbars"></div></div>
   <div class="card"><h2 style="font-size:20px">How Relationships Connect Things</h2><p class="lede" style="margin:4px 0 10px">The model's named relationships (arcroles), linking one container to another without nesting. Hover a line.</p><svg id="arcsvg"></svg><div class="arcl" id="arcl"></div></div>
  </div>
 </div></section>
@@ -218,15 +218,15 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <!-- RELEASES -->
 <section class="view" id="v-releases" hidden><div class="wrap">
  <div class="kpis" id="vk"></div>
- <div class="sec"><h2>How the Model Grew, Release by Release</h2><p class="lede">Counts from MISMO's version comparison report, from Version 3.0 to today. The striped bar is the 3.6.4 draft.</p><div class="chart3" id="growth"></div></div>
- <div class="sec"><h2>The 3.6 Family</h2><p class="lede">MISMO describes the 3.6.4 changes as additive and compatible with 3.6.0 through 3.6.3.</p><div class="tl" id="tl"></div></div>
+ <div class="sec"><h2>How the Model Grew, Release by Release</h2><p class="lede">Counts from MISMO's version comparison report, from Version 3.0 to today.<span id="stripeNote"> The striped bar is the 3.6.4 draft.</span></p><div class="chart3" id="growth"></div></div>
+ <div class="sec"><h2>The Latest Releases</h2><p class="lede">The five newest releases, with what each one added.</p><div class="tl" id="tl"></div></div>
 </div></section>
 
 <!-- DRAFT -->
 <section class="view" id="v-draft" hidden><div class="wrap">
  <div class="kpis" id="dk"></div>
- <div class="dwarn">3.6.4 is a draft in public comment through January 4, 2027. Its schema is marked for MISMO members and workgroup participants only, and no implementation until it's final.</div>
- <div class="sec"><h2>New Branches and Where They Attach</h2><p class="lede">Each card is an existing 3.6.3 container that gains something new in 3.6.4.</p><div class="dtree" id="dtree"></div></div>
+ <div class="dwarn" id="dwarn"></div>
+ <div class="sec"><h2>New Branches and Where They Attach</h2><p class="lede">Each card is an existing <span class="rvP">3.6.3</span> container that gains something new in <span class="rvN">3.6.4</span>.</p><div class="dtree" id="dtree"></div></div>
  <div class="sec"><h2>New Values in Enumerated Lists</h2><p class="lede">Values added to Type data points, including lists that already existed.</p><div class="ev" id="dev"></div></div>
 </div></section>
 
@@ -234,17 +234,17 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <section class="view" id="v-inside" hidden><div class="wrap">
  <div class="kpis" id="ik"></div>
  <div class="sec"><h2>Seven Files, Three Jobs</h2><p class="lede">What comes in the Version 3.6.4 package in MISMO's Resource Library.</p><div id="layers"></div></div>
- <div class="sec"><h2>How This Page Was Checked</h2><p class="lede">Every fact below was tested by script against the official 3.6.4 schema and dictionary, not checked by eye.</p><div class="vgrid" id="vgrid"></div>
+ <div class="sec"><h2>How This Page Was Checked</h2><p class="lede">Every fact below was tested by script against the official <span class="rvN">3.6.4</span> schema and dictionary, not checked by eye.</p><div class="vgrid" id="vgrid"></div>
   <div class="card vnote"><h3>Written by Hand, Not From the Files</h3><p>The plain-language area names and short descriptions on The Big Picture, the rule titles on How It Reads (their numbers are calculated from the data), the release highlights (from MISMO's public product pages) and the Built on It descriptions. These are worth a read by MISMO's architect before the page is shared.</p></div></div>
  <div class="sec"><h2>Every Release in Its Own Words</h2><p class="lede">Each earlier release's definitions come from that release's own files in MISMO's Resource Library. Where a release has both a dictionary and a schema, the two were compared.</p><div class="relw" id="relw"></div></div>
- <div class="sec card"><h2 style="font-size:20px">Inside the Logical Data Dictionary</h2><p class="lede" style="margin:4px 0 14px">Rows on each tab of the 3.6.4 dictionary, A to Z.</p><div class="bars" id="lddbars"></div></div>
+ <div class="sec card"><h2 style="font-size:20px">Inside the Logical Data Dictionary</h2><p class="lede" style="margin:4px 0 14px">Rows on each tab of the <span class="rvN">3.6.4</span> dictionary, A to Z.</p><div class="bars" id="lddbars"></div></div>
 </div></section>
 
 <!-- BUILT ON -->
 <section class="view" id="v-built-on" hidden><div class="wrap">
  <div class="kpis" id="bk"></div>
  <div class="sec">
-  <div class="hub"><div><b>MISMO Reference Model</b><br><span>The shared vocabulary underneath them all</span></div><a class="btn" style="color:var(--ink)" href="https://www.mismo.org/standards-resources/mismo-product/mismo-version-3.6.3-reference-model">Public 3.6.3 Page&nbsp;→</a></div>
+  <div class="hub"><div><b>MISMO Reference Model</b><br><span>The shared vocabulary underneath them all</span></div><a class="btn" style="color:var(--ink)" id="pubLink" href="https://www.mismo.org/standards-resources/mismo-product/mismo-version-3.6.3-reference-model">Public 3.6.3 Page&nbsp;→</a></div>
   <div id="groups"></div>
  </div>
 </div></section>
@@ -287,7 +287,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <section class="view" id="v-help" hidden><div class="wrap">
  <div class="sec"><h2>Help</h2><p class="lede">What each page does and how the Explorer connects to everything else.</p><div class="helpgrid2" id="helpbody"></div></div>
 </div></section>
-<div class="wrap foot" id="foot" hidden>Counts and definitions come from the MISMO Version 3.6.4 Logical Data Dictionary and Version Comparison Report, checked against the 3.6.4 XML Schema. The 3.6.3 figures are the items those files mark as present in 3.6.3. Sample values are illustrative. See What's in the Package for how this page was checked.</div>
+<div class="wrap foot" id="foot" hidden>Counts and definitions come from the MISMO Version <span class="rvN">3.6.4</span> Logical Data Dictionary and Version Comparison Report, checked against the <span class="rvN">3.6.4</span> XML Schema. The <span class="rvC">3.6.3</span> figures are the items those files mark as present in <span class="rvC">3.6.3</span>. Sample values are illustrative. See What's in the Package for how this page was checked.</div>
 </main>
 <script src="rm.js?v=__V__"></script>
 
