@@ -29,7 +29,7 @@ All in the **private** repository `GitMISMO/reference-model-data`, through the s
 
 | File | Written by | Shape |
 | --- | --- | --- |
-| `model/model.json` | Only that repository's **Rebuild Model** job (never the page; it isn't writable through the relay) | The model: `v` (release names), `names`, `nc` (how many are containers), `mask` (a bit per release), `kids` (links in schema order, each with its release bits), `alias`, `def`, `dt`, `enums`, `att`, `xc` (places it appears), `chc` (either/or choices), `dv` (older releases' own wording), `ldd` (dictionary tab counts), `check` (the schema check results shown on What's in the Package), `built` |
+| `model/model.json` (read with `GET /reference-model/file/model/model.json`, which the relay answers for files of any size, base64) | Only that repository's **Rebuild Model** job (never the page; it isn't writable through the relay) | The model: `v` (release names), `names`, `nc` (how many are containers), `mask` (a bit per release), `kids` (links in schema order, each with its release bits), `alias`, `def`, `dt`, `enums`, `att`, `xc` (places it appears), `chc` (either/or choices), `dv` (older releases' own wording), `ldd` (dictionary tab counts), `check` (the schema check results shown on What's in the Package), `built` |
 | `data/proposals.json` | This page (`PUT /reference-model/data/proposals`) | `{docs:{<id>:{kind:'new'|'rev', target, name, container, dtype, definition, values:[{v, gone, orig}], workgroup, forWhom, reason, status, archived, createdBy, createdByName, createdAt, updatedAt, updatedBy, updatedByName, checksPassed, checksToReview, log}}}` |
 | `data/errors.json` | This page (`noteError`) | `{errors:{<key>:{message, where, count, first, last}}}`: no names; 7 days, 40 kinds |
 
@@ -57,7 +57,7 @@ put its files in `sources/<version>/` of reference-model-data. The Rebuild Model
 Every connection is in the **MISMO Connections Map**. This tool's rows: it reads `model/model.json` and reads and saves
 `data/proposals.json` through the relay; the Rebuild Model job turns MISMO's release files into the model; Team HQ reads
 `/reference-model/`'s title, description, theme color, figure boxes for its tile. It sends nothing: no emails. Access:
-**Reference Model Explorer** in People & Access. **Staff only** (Jonna, Dec 12, 2026): administrators have it automatically, staff are added by name, and the page itself refuses anyone without a @mismo.org or @mba.org address (`isStaff`), even if they're given access by mistake. While it's still being checked, a band says so at the top of every page.
+**Reference Model Explorer** in People & Access. **Staff only** (Jonna, Dec 12, 2026): administrators have it automatically, staff are added by name, and the page itself refuses anyone without a @mismo.org or @mba.org address (`isStaff`), even if they're given access by mistake.
 
 ## Building, Checking, Publishing
 
@@ -78,7 +78,7 @@ never as a pop-up.
 
 ## Decisions
 
-- Dec 12, 2026: staff only, and marked as still being checked (Jonna: "make sure only staff has access to it, i'm not sure this is done or accurate yet").
+- Dec 12, 2026: staff only while Jonna checks it (Jonna: "make sure only staff has access to it, i'm not sure this is done or accurate yet"; no "still being checked" band on the page).
 
 - Dec 12, 2026: Jonna asked for a visual of the Reference Model "easy for someone with little knowledge", built from
   the 3.6.4 package (data dictionary, schema, comparison report), fully verified, with a version picker for every

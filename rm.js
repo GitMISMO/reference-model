@@ -79,7 +79,7 @@ async function load(){
  if(PREVIEW){const r=await fetch('preview-model.json',{cache:'no-store'});const d=await r.json();HEALTH.modelAt=Date.now();HEALTH.modelBytes=bytes(d);return d}
  $('#lmsg').textContent='Reading every container and data point';$('#lbar').style.width='35%';
  for(let tries=0;;tries++){
-  try{const b=await call('/model/model','GET');const d=b&&(b.data||b.content);if(!d||!d.names)throw rerr('NO_MODEL','The model file is empty.');
+  try{const b=await call('/file/model/model.json','GET');const d=b&&b.content?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.content),c=>c.charCodeAt(0)))):null;if(!d||!d.names)throw rerr('NO_MODEL','The model file is empty.');
    HEALTH.modelAt=Date.now();HEALTH.modelErr='';HEALTH.modelBytes=bytes(d);$('#lbar').style.width='100%';return d}
   catch(e){
    if(isRateLimit(e)&&tries<3){$('#lmsg').textContent='The Explorer is busy for a few minutes and will open by itself at about '+hm(PAUSE.until)+'. Nothing is lost.';await new Promise(r=>setTimeout(r,Math.max(1000,PAUSE.until-Date.now()+2000)));continue}
@@ -708,7 +708,7 @@ function boot(){
   // Staff only (Jonna, Dec 12, 2026: "make sure only staff has access to it"): even if someone outside MISMO or MBA
   // is given access in People & Access by mistake, the page won't open for them.
   if(!isStaff(me().email)){$('#lmsg').textContent='The Reference Model Explorer is for MISMO staff only for now.';return}
-  $('#dband').hidden=false;start()})}
+  start()})}
 function isStaff(e){return /@(mismo|mba)\.org$/i.test(String(e||'').trim())}
 window.__rmIsStaff=isStaff;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
