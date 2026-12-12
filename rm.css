@@ -62,12 +62,17 @@
 #app .dict .vals{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 #app .dict .vals em{font-style:normal;font-size:12px;border:1px solid #d5e2ed;border-radius:4px;padding:0 6px;color:#0d314c;background:#f6fafd}
 #app .dol .lf em{font-style:normal;color:#f6d590}
-#app .flowv{margin:auto 0;display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:6px;align-items:center}
+#app .flowv{margin:auto 0;display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);gap:6px;align-items:center}
 #app .snd{background:#0d314c;color:#fff;border-radius:6px;padding:10px;font-size:13px;font-weight:600;text-align:center}
 #app .snd small{display:block;font-weight:400;color:#a9d8f3;font-size:12px;margin-top:2px}
 #app .arw{height:2px;background:#74bfeb;position:relative}
-#app .arw::after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:#2477b8;animation:pk 1.8s ease-in-out infinite}
-@keyframes pk{to{left:calc(100% - 10px)}}
+#app .arw::after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:#2477b8;box-shadow:0 0 0 3px rgba(116,191,235,.35);animation:pk 6s ease-in-out infinite}
+/* the value leaves the lender's system, crosses, and each receiver lights up as it arrives; then a pause (Jonna, Dec 12) */
+@keyframes pk{0%{left:0;opacity:0}6%{left:0;opacity:1}30%{left:calc(100% - 10px);opacity:1}36%,100%{left:calc(100% - 10px);opacity:0}}
+#app .rcv div{animation:got 6s ease-in-out infinite}
+#app .rcv div:nth-child(2){animation-delay:.25s}#app .rcv div:nth-child(3){animation-delay:.5s}#app .rcv div:nth-child(4){animation-delay:.75s}
+@keyframes got{0%,28%{background:#fff;border-color:#d5e2ed}34%{background:#e4f2fb;border-color:#74bfeb}70%{background:#e4f2fb;border-color:#74bfeb}82%,100%{background:#fff;border-color:#d5e2ed}}
+@media(prefers-reduced-motion:reduce){#app .arw::after,#app .rcv div{animation:none}}
 #app .rcv{display:grid;gap:5px}
 #app .rcv div{border:1px solid #d5e2ed;background:#fff;border-radius:5px;padding:5px 8px;font-size:12.5px;display:flex;justify-content:space-between;gap:6px}
 #app .rcv b{color:#0f7b5c;font-size:12px;white-space:nowrap}
