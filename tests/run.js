@@ -129,6 +129,14 @@ function serve() {
     assert(await pg.evaluate(() => document.querySelector('#app').classList.contains('ondark')), 'the footnote under Explore is not dark');
     await pg.close();
   });
+  await check('What it adds: pick a place, open a data point in Find', async () => {
+    const { pg } = await open('light'); await pg.evaluate(() => window.go('draft')); await pg.waitForTimeout(400);
+    const n = await pg.$$eval('#dgrow [data-an]', x => x.length); assert(n > 0, 'no places listed');
+    await pg.click('#dgrow [data-an] >> nth=' + (n - 1)); await pg.waitForTimeout(300);
+    const want = await pg.$eval('#ddet [data-fd]', e => e.textContent); await pg.click('#ddet [data-fd]'); await pg.waitForTimeout(300);
+    const got = await pg.textContent('#fdet h2'); assert(got === want, 'clicked ' + want + ' but Find shows ' + got);
+    await pg.close();
+  });
   await check('Only MISMO and MBA staff can open it', async () => {
     const { pg } = await open('light');
     const r = await pg.evaluate(() => ['a@mismo.org', 'B@MBA.ORG', 'x@gmail.com', 'x@mismo.org.evil.com', 'mismo.org@x.com', ''].map(e => window.__rmIsStaff(e)));
