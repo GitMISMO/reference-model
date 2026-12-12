@@ -179,6 +179,11 @@
 #app #orb{display:block;width:100%;touch-action:manipulation}
 #app #orb text{font-family:"IBM Plex Sans",sans-serif;pointer-events:none}
 #app #orb .nd{cursor:pointer}
+#app #orb .nd.core.top{cursor:default}
+/* clicking the center at the top: the first ring of branches pulses, to show what to click */
+#app #orb.nudge .nd:not(.core) circle.h{animation:nudge .55s ease-in-out 3}
+@keyframes nudge{50%{transform:scale(1.7)}}
+#app #orb .nd circle.h{transform-box:fill-box;transform-origin:center}
 #app #orb .nd:focus{outline:none}
 #app #orb .nd:focus-visible circle.h{stroke:#fff;stroke-width:2}
 #app #orb.hl [data-b]:not(.on){opacity:.16}
@@ -485,3 +490,7 @@
 
 /* Send Once, Read Everywhere on a narrow card: the value sits under each receiver's name (Dec 12 sweep: values ran past the card at 1024 wide) */
 @container (max-width:360px){#app .flowv{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px}#app .rcv div{flex-direction:column;gap:0;padding:4px 7px;font-size:12px}#app .snd{font-size:12.5px;padding:8px 5px}#app .snd small{font-size:10.5px}}
+
+/* The Big Picture and Explore are dark: the footnote and the space below them match, so there's no pale band */
+#app.ondark{background:#06202f}
+#app.ondark .foot{color:#7a9db4;border-top-color:rgba(116,191,235,.16);margin-top:0}

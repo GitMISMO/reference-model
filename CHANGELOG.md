@@ -2,6 +2,8 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-12: Explore: at the top of the map the center isn't a button any more (it says it's the top and makes the branches pulse when clicked); inside a container it says where it steps back to. The footnote under The Big Picture and Explore is dark, so there's no pale band.
+
 - 2026-12-12: The three links at the foot of The Big Picture (Open the Explorer, Search Data Points, Learn the Grammar) now open their pages, the browser's back and forward buttons move between pages, and the public release page link opens in a new tab. A new check clicks them on every upload.
 
 - 2026-12-12: Accuracy and bug audit. Early releases now show ESCROW_PAID_TO, FEE_PAID_TO and PLEDGED_ASSET with the children they really had, and the allowed values that 3.0 to 3.2 kept in shared lists; Object URL is no longer shown as new in 3.6.4 (3.6.0 to 3.6.3 had it); MESSAGE no longer says it was retired; release notes for 3.6.1 and 3.6.2 match MISMO's announcements; the Proposals tips' counts are computed; the Send Once card, the release cards and the relationship labels fit at laptop and phone widths.

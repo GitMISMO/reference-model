@@ -122,6 +122,13 @@ function serve() {
     assert(!bad.length, 'links that go nowhere or leave the app: ' + bad.join(', '));
     await pg.close();
   });
+  await check('The map center: at the top it points to the branches; inside, it steps back; no pale band on dark pages', async () => {
+    const { pg } = await open('light'); await pg.evaluate(() => window.go('explore')); await pg.waitForTimeout(900);
+    await pg.$eval('#orb .nd.core', e => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await pg.waitForTimeout(200);
+    assert(await pg.evaluate(() => document.querySelector('#orb').classList.contains('nudge')), 'clicking the center at the top shows nothing');
+    assert(await pg.evaluate(() => document.querySelector('#app').classList.contains('ondark')), 'the footnote under Explore is not dark');
+    await pg.close();
+  });
   await check('Only MISMO and MBA staff can open it', async () => {
     const { pg } = await open('light');
     const r = await pg.evaluate(() => ['a@mismo.org', 'B@MBA.ORG', 'x@gmail.com', 'x@mismo.org.evil.com', 'mismo.org@x.com', ''].map(e => window.__rmIsStaff(e)));

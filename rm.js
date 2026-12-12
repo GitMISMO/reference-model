@@ -230,7 +230,8 @@ function draw(){
  // core
  const cn=N[f],cfs=Math.max(9,Math.min(17,core*1.5/(cn.length*.62)));
  const nC=ks.filter(e=>isC(e[0])).length,nD=n-nC;
- s+='<g class="nd core" data-i="'+f+'" data-core="1" role="button" tabindex="0" aria-label="'+esc(cn)+(stack.length>1?', step back out':'')+'" transform="translate('+cx+','+cy+')"><circle r="'+(core+10)+'" fill="rgba(116,191,235,.08)"/><circle r="'+core+'" fill="url(#cg)" stroke="#74bfeb" stroke-width="1.6" filter="url(#gl)"/><text text-anchor="middle" dy="'+(stack.length>1?'-.1em':'.35em')+'" font-size="'+cfs.toFixed(1)+'" font-weight="700" fill="#fff">'+esc(cn)+'</text>'+(stack.length>1?'<text text-anchor="middle" dy="1.5em" font-size="'+Math.max(9,cfs*.62).toFixed(1)+'" fill="#a9d8f3">↑ step back</text>':'')+'</g>';
+ const up=stack.length>1,par=up?N[stack[stack.length-2]]:'';
+ s+='<g class="nd core'+(up?'':' top')+'" data-i="'+f+'" data-core="1" '+(up?'role="button" tabindex="0" aria-label="'+esc(cn)+', step back out to '+esc(par)+'"':'aria-label="'+esc(cn)+', the top of the model"')+' transform="translate('+cx+','+cy+')"><title>'+(up?'Step back out to '+esc(par):'The top of the model. Click a branch to step in.')+'</title><circle r="'+(core+10)+'" fill="rgba(116,191,235,.08)"/><circle r="'+core+'" fill="url(#cg)" stroke="#74bfeb" stroke-width="1.6" filter="url(#gl)"/><text text-anchor="middle" dy="'+(stack.length>1?'-.1em':'.35em')+'" font-size="'+cfs.toFixed(1)+'" font-weight="700" fill="#fff">'+esc(cn)+'</text>'+(stack.length>1?'<text text-anchor="middle" dy="1.5em" font-size="'+Math.max(9,cfs*.62).toFixed(1)+'" fill="#a9d8f3">↑ step back</text>':'')+'</g>';
  svg.innerHTML=s;
  svg.classList.remove('hl');
  // particles
@@ -250,7 +251,7 @@ function draw(){
 }
 function markSel(){svg.querySelectorAll('.selring').forEach(e=>e.remove());const g=svg.querySelector('.nd[data-i="'+sel+'"]:not([data-core]):not([data-p])');if(g){const r=+g.querySelector('circle.h')?.getAttribute('r')||5;g.insertAdjacentHTML('afterbegin','<circle class="selring" r="'+(r+2)+'" fill="none" stroke="#fff"/>')}}
 svg.addEventListener('click',e=>{const g=e.target.closest('.nd');if(!g)return;const i=+g.dataset.i;
- if(g.dataset.core){if(stack.length>1){const old=stack[stack.length-1];setStack(stack.slice(0,-1),old)}else{sel=i;insp()}return}
+ if(g.dataset.core){if(stack.length>1){const old=stack[stack.length-1];setStack(stack.slice(0,-1),old)}else{sel=i;insp();/* at the top there's nowhere to step back to: show where to click instead */svg.classList.remove('nudge');void svg.getBoundingClientRect();svg.classList.add('nudge');clearTimeout(svg._nt);svg._nt=setTimeout(()=>svg.classList.remove('nudge'),1700)}return}
  if(g.dataset.p){const p=+g.dataset.p;if(isC(i)&&kidsOf(i).length)setStack(stack.concat(p,i));else{stack=stack.concat(p);sel=i;draw();crumbs();insp()}return}
  go(i)});
 svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.nd');if(g){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
@@ -719,6 +720,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==CUR_V)goPage(h)});
 function goPage(h){if(!VIEWS.includes(h))h='picture';CUR_V=h;if(!D){return}
  VIEWS.forEach(v=>{const s=$('#v-'+v);if(s)s.hidden=v!==h});
+ $('#app').classList.toggle('ondark',h==='picture'||h==='explore');   /* the footnote matches the dark pages (Dec 12: it showed as a pale band under Explore) */
  if(window.__railMark)window.__railMark(h);
  const hh=h==='picture'?'':'#'+h;if(location.hash!==hh&&!(h==='picture'&&!location.hash))history.replaceState(null,'',location.pathname+location.search+hh);
  if(h==='explore'){if(!done.e){done.e=1;vstrip();setStack([IX.MESSAGE]);ro.observe($('#orbw'))}else if(Math.abs($('#orbw').clientWidth-lastW)>8)draw()}
