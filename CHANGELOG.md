@@ -2,6 +2,8 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-12: What <release> Adds rebuilt as a visual: Where It Grows ranks every place in the model that gains something, with bars; pick one and its new branch appears as cards across the page (containers open in Explorer, data points open in Find). New allowed values pack together with no gaps. The map's drifting dots no longer react to the pointer, which made the map flash.
+
 - 2026-12-12: Explore: at the top of the map the center isn't a button any more (it says it's the top and makes the branches pulse when clicked); inside a container it says where it steps back to. The footnote under The Big Picture and Explore is dark, so there's no pale band.
 
 - 2026-12-12: The three links at the foot of The Big Picture (Open the Explorer, Search Data Points, Learn the Grammar) now open their pages, the browser's back and forward buttons move between pages, and the public release page link opens in a new tab. A new check clicks them on every upload.

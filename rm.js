@@ -441,21 +441,46 @@ function releases(){
 }
 
 /* =================== DRAFT =================== */
+/* plain words for a container name: TITLE_AND_SETTLEMENT_PRICING -> Title and Settlement Pricing (short codes like MI, CPL, VA stay capitals) */
+const SMALLW=new Set(['and','of','to','by','in','for','the','a','or','on','at','with']);
+function plain(n){return String(n).split('_').filter(Boolean).map((w,k)=>{const l=w.toLowerCase();if(k>0&&SMALLW.has(l))return l;if(w.length<=3&&!/^(fee|tax|use|map|new|bid|lot|age|day|sub)$/i.test(w))return w.toUpperCase();return l[0].toUpperCase()+l.slice(1)}).join(' ')}
+/* a long code name that can break at its underscores and capitals instead of mid-word */
+const brk=n=>esc(n).replace(/_/g,'_<wbr>').replace(/([a-z])([A-Z])/g,'$1<wbr>$2');
+let DSEL=null,DWHAT=a=>'';
 function draftView(){
  const nC=[],nD=[];for(let i=0;i<N.length;i++)if(isNew(M[i]))(isC(i)?nC:nD).push(i);
- let nE=0;const byT=[];for(const t in D.enums){const v=D.enums[t].filter(e=>isNew(e[1]));if(v.length){nE+=v.length;byT.push([t,v,D.enums[t].some(e=>e[1]>>CUR&1)])}}
+ let nE=0;const byT=[];for(const t in D.enums){const v=D.enums[t].filter(e=>isNew(e[1]));if(v.length){nE+=v.length;byT.push([t,v,D.enums[t].some(e=>e[1]>>PREV&1)])}}
  $('#dk').innerHTML=kpi('New Containers','+'+nC.length,'in '+(HASDR?'the ':'')+DL())+kpi('New Data Points','+'+nD.length,'in '+(HASDR?'the ':'')+DL())+kpi('New Allowed Values','+'+nE,'across '+byT.length+' lists')+(HASDR?kpi('Comment Period',CEND||'Open',CPAST?'ended; waiting to be published':'comments to info@mismo.org'):kpi('Compared With',vl(D.v[PREV]),'the release before it'));
- // anchors: existing containers with new edges
- const anchors=[];for(const k in K){const p=+k;if(isNew(M[p]))continue;const nw=K[p].filter(e=>isNew(e[1]));if(nw.length)anchors.push([p,nw.map(e=>e[0])])}
- anchors.sort((a,b)=>N[a[0]].localeCompare(N[b[0]]));
- const sub=(i,d,seen)=>{if(d>7||seen.has(i))return '';seen.add(i);const nw=isNew(M[i]);
-  let inner='';if(isC(i)&&nw&&A[i]==null){const ks=(K[i]||[]).filter(e=>on(e[1],true));const kc=ks.filter(e=>isC(e[0])),kd=ks.filter(e=>!isC(e[0]));
-   inner=kc.map(e=>sub(e[0],d+1,seen)).join('')+kd.slice(0,8).map(e=>'<div><span class="d">'+esc(N[e[0]])+'</span></div>').join('')+(kd.length>8?'<div class="more">+'+(kd.length-8)+' more data points</div>':'')}
-  return '<div><span class="'+(isC(i)?'c':'d')+'"'+(isC(i)&&!nw?' style="color:var(--ink)"':'')+'>'+esc(N[i])+(A[i]!=null?' <small style="color:var(--ink-3);font-weight:400">(uses '+esc(N[A[i]])+')</small>':'')+'</span>'+inner+'</div>'};
- $('#dtree').innerHTML=anchors.map(([p,ks])=>{const pp=pathTo(p);return '<div class="card dt"><h3>'+esc(pp.slice(-3,-1).map(x=>N[x]).join(' / ')||'MESSAGE')+'</h3><h4>'+esc(N[p])+'</h4><div class="tree">'+ks.map(k=>sub(k,0,new Set())).join('')+'</div></div>'}).join('');
- byT.sort((a,b)=>a[0].localeCompare(b[0]));
- $('#dev').innerHTML=byT.map(([t,v,ex])=>'<div class="card"><h4>'+esc(t)+'</h4><div class="lchips">'+v.map(e=>'<span class="nw">'+esc(e[0])+'</span>').join('')+'</div>'+(ex?'<div class="sv">Adds to an existing list.</div>':'<div class="sv">A new list.</div>')+'</div>').join('');
+ // attachment points: existing containers that gain a new child; what hangs below each, counted
+ const tally=(i,seen)=>{let c=0,d=0;if(seen.has(i))return [0,0];seen.add(i);if(!isC(i))return isNew(M[i])?[0,1]:[0,0];if(isNew(M[i]))c++;if(isNew(M[i])&&A[i]==null)for(const [k,m] of KX(i)){if(!on(m,DRF)||!on(M[k],DRF))continue;const [a,b]=tally(k,seen);c+=a;d+=b}return [c,d]};
+ const AN=[];for(const k in K){const p=+k;if(isNew(M[p]))continue;const nw=KX(p).filter(e=>isNew(e[1])&&on(M[e[0]],DRF));if(!nw.length)continue;let c=0,d=0;const seen=new Set();for(const e of nw){const [a,b]=tally(e[0],seen);c+=a;d+=b;if(!isNew(M[e[0]])&&isC(e[0]))c+=0}AN.push({p,kids:nw.map(e=>e[0]),c,d,t:c+d})}
+ AN.sort((a,b)=>b.t-a.t||N[a.p].localeCompare(N[b.p]));
+ if(DSEL==null||!AN.some(a=>a.p===DSEL))DSEL=AN.length?AN[0].p:null;
+ const mx=Math.max(1,...AN.map(a=>a.t)),area=p=>{const pp=pathTo(p);const dl=pp.indexOf(IX.DEAL);const top=dl>=0&&pp[dl+1]!=null?pp[dl+1]:pp[1];return top!=null?(FR[N[top]]||[plain(N[top])])[0]:'Message'};
+ const what=a=>{const cs=a.kids.filter(k=>isC(k));return cs.length?cs.map(k=>plain(N[k])).join(', ')+(cs.length<a.kids.length?' and '+(a.kids.length-cs.length)+' data point'+(a.kids.length-cs.length===1?'':'s'):''):(a.kids.length===1?'A new data point':'New data points')+' in '+plain(N[a.p])};DWHAT=what;
+ $('#dgrow').innerHTML=AN.map(a=>'<button type="button" class="gr'+(a.p===DSEL?' on':'')+'" data-an="'+a.p+'" aria-pressed="'+(a.p===DSEL)+'"><span class="ga">'+esc(area(a.p))+'</span><span class="gw"><b>'+esc(what(a))+'</b><small>added to '+brk(N[a.p])+'</small></span><span class="gb"><i class="c" style="width:'+(a.c/mx*100)+'%"></i><i class="d" style="width:'+(a.d/mx*100)+'%"></i></span><span class="gn">'+(a.c?'+'+a.c+' container'+(a.c===1?'':'s'):'')+(a.c&&a.d?' · ':'')+(a.d?'+'+a.d+' data point'+(a.d===1?'':'s'):'')+'</span></button>').join('');
+ draftDetail(AN.find(a=>a.p===DSEL));
+ // allowed values: cards that pack together (no empty wells)
+ byT.sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+ $('#dev').innerHTML=byT.map(([t,v,ex])=>'<div class="card evc"><h4>'+brk(t)+'</h4><div class="lchips">'+v.map(e=>'<span class="nw">'+esc(e[0])+'</span>').join('')+'</div><div class="sv">'+(ex?'Adds '+v.length+' to a list that already existed.':'A new list of '+v.length+'.')+'</div></div>').join('');
 }
+function draftDetail(a){const el=$('#ddet');if(!a){el.innerHTML='<div class="card"><p>Nothing new compared with '+esc(vl(D.v[PREV]))+'.</p></div>';return}
+ const pp=pathTo(a.p);
+ const dps=i=>KX(i).filter(e=>on(e[1],DRF)&&on(M[e[0]],DRF)&&!isC(e[0])).map(e=>e[0]).sort((x,y)=>N[x].localeCompare(N[y]));
+ const cks=i=>A[i]!=null?[]:KX(i).filter(e=>on(e[1],DRF)&&on(M[e[0]],DRF)&&isC(e[0])).map(e=>e[0]);
+ const size=(i,seen=new Set())=>{if(seen.has(i))return 0;seen.add(i);let n=1;if(isNew(M[i]))for(const c of cks(i))n+=size(c,seen);return n+(isNew(M[i])?dps(i).length:0)};
+ // one card per branch; a very large branch is split into a card per sub-branch so it spreads across the page
+ const cards=[];const card=(i,trail)=>{const nw=isNew(M[i]);if(nw&&A[i]==null&&size(i)>24&&cks(i).length>1){const own=dps(i);if(own.length)cards.push({i,trail,only:true});for(const c of cks(i))card(c,trail.concat(i));return}cards.push({i,trail})};
+ for(const k of a.kids)card(k,[]);
+ const line=(i,d,seen)=>{if(seen.has(i))return '';seen.add(i);const nw=isNew(M[i]);let h='<div class="dl" style="--d:'+d+'">'+(isC(i)?'<button type="button" class="dc'+(nw?' nw':'')+'" data-ex="'+i+'" title="Open in Explorer">'+brk(N[i])+'</button>'+(A[i]!=null?'<small> uses '+esc(N[A[i]])+'</small>':'')+(!nw?'<small> already in '+esc(vl(D.v[PREV]))+', reused here</small>':''):'<button type="button" class="dd'+(nw?' nw':'')+'" data-fd="'+i+'" title="Open in Find a Data Point">'+brk(N[i])+'</button>')+'</div>';
+  if(isC(i)&&nw&&A[i]==null){for(const c of cks(i))h+=line(c,d+1,seen);for(const x of dps(i))h+='<div class="dl" style="--d:'+(d+1)+'"><button type="button" class="dd'+(isNew(M[x])?' nw':'')+'" data-fd="'+x+'" title="Open in Find a Data Point">'+brk(N[x])+'</button></div>'}
+  return h};
+ $('#ddet').innerHTML='<div class="dhead"><div class="dpath">'+pp.map(x=>'<span>'+esc(N[x])+'</span>').join('<i>›</i>')+'</div><h3>'+esc(DWHAT(a))+'</h3><p>'+(a.c?'+'+a.c+' container'+(a.c===1?'':'s'):'')+(a.c&&a.d?' and ':'')+(a.d?'+'+a.d+' data point'+(a.d===1?'':'s'):'')+', added to '+brk(N[a.p])+'. Orange is new in '+esc(NL)+'. Click a container to see it in Explorer, or a data point to open it in Find.</p><button type="button" class="btn" data-ex="'+a.p+'" title="Open '+esc(N[a.p])+' in Explorer">Open in Explorer&nbsp;→</button></div>'+
+  '<div class="dcards">'+cards.map(c=>{const nm=c.i;return '<div class="card dcard">'+(c.trail.length>1?'<div class="dtrail">'+c.trail.slice(1).map(x=>esc(plain(N[x]))).join(' › ')+'</div>':'')+'<h4>'+esc(plain(N[nm]))+'</h4><div class="dtr">'+(c.only?dps(nm).map(x=>'<div class="dl" style="--d:0"><button type="button" class="dd nw" data-fd="'+x+'">'+brk(N[x])+'</button></div>').join(''):line(nm,0,new Set()))+'</div></div>'}).join('')+'</div>'}
+$('#dgrow').addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(!b)return;DSEL=+b.dataset.an;$('#dgrow').querySelectorAll('.gr').forEach(x=>{const on2=+x.dataset.an===DSEL;x.classList.toggle('on',on2);x.setAttribute('aria-pressed',on2)});draftView();const d=$('#ddet');if(d.getBoundingClientRect().top>innerHeight*.7)d.scrollIntoView({behavior:'smooth',block:'start'})});
+$('#ddet').addEventListener('click',e=>{const x=e.target.closest('[data-ex]'),f=e.target.closest('[data-fd]');
+ if(x){const i=+x.dataset.ex;goPage('explore');if(!(M[i]>>vb&1)){vb=DRF;vstrip()}const p=pathToV(i,vb);if(p.length){if(isC(i)&&kidsOf(i).length)setStack(p);else setStack(p.slice(0,-1),i)}return}
+ if(f){fSel=+f.dataset.fd;goPage('find');fList();fDet()}});
 
 /* =================== INSIDE =================== */
 const LAY=[['Schemas','What software validates against',[['XML Schema','The .xsd files that define every container, data point and attribute.','1.50 MB','Everyone'],['JSON Schema','The same model as JSON Schema files.','1.61 MB','Members'],['YAML (OpenAPI)','YAML files that follow the OpenAPI specification, for API builders.','2.22 MB','Members']]],
