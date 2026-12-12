@@ -73,7 +73,7 @@ Every connection is in the **MISMO Connections Map**. This tool's rows: it reads
 
 ## Building, Checking, Publishing
 
-1. Change the sources. 2. `python3 build.py`. 3. `npm test` (seventeen checks). 4. Add a line to `CHANGELOG.md`.
+1. Change the sources. 2. `python3 build.py`. 3. `npm test` (eighteen checks). 4. Add a line to `CHANGELOG.md`.
 5. Upload to `main`: **Reference Model Checks and Publish** publishes the site only if every check passes.
 
 **Before uploading, download the current copy from GitHub and change that.** Opened anywhere other than

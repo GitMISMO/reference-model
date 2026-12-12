@@ -137,6 +137,14 @@ function serve() {
     const got = await pg.textContent('#fdet h2'); assert(got === want, 'clicked ' + want + ' but Find shows ' + got);
     await pg.close();
   });
+  await check('Hovering a branch on the map keeps the map dark (no white flash)', async () => {
+    const { pg } = await open('light'); await pg.evaluate(() => window.go('explore')); await pg.waitForTimeout(900);
+    const r = await pg.evaluate(() => { const svg = document.querySelector('#orb'); const before = getComputedStyle(svg).backgroundColor; const n = svg.querySelector('.nd:not(.core):not([data-p])');
+      n.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const after = getComputedStyle(svg).backgroundColor, hl = svg.classList.contains('hl'), pad = getComputedStyle(svg).paddingLeft; return { before, after, hl, pad } });
+    assert(r.hl, 'hovering a branch did not highlight it');
+    assert(r.after === r.before && r.pad === '0px', 'the map changes look on hover: background ' + r.before + ' -> ' + r.after + ', padding ' + r.pad);
+    await pg.close();
+  });
   await check('Only MISMO and MBA staff can open it', async () => {
     const { pg } = await open('light');
     const r = await pg.evaluate(() => ['a@mismo.org', 'B@MBA.ORG', 'x@gmail.com', 'x@mismo.org.evil.com', 'mismo.org@x.com', ''].map(e => window.__rmIsStaff(e)));

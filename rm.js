@@ -700,7 +700,7 @@ window.addEventListener('error',e=>noteError(e.message,(e.filename||'').split('/
 window.addEventListener('unhandledrejection',e=>noteError(e.reason&&(e.reason.message||e.reason.code)||'rejection','promise'));
 
 /* =================== SYSTEM HEALTH =================== */
-function healthLine(st,title,detail){return '<div class="hl '+st+'"><i>'+({ok:'✓',warn:'!',bad:'×'}[st])+'</i><div><b>'+esc(title)+'</b><span>'+detail+'</span></div></div>'}
+function healthLine(st,title,detail){return '<div class="hline '+st+'"><i>'+({ok:'✓',warn:'!',bad:'×'}[st])+'</i><div><b>'+esc(title)+'</b><span>'+detail+'</span></div></div>'}
 function renderHealth(){const now=Date.now(),L=[];
  L.push(HEALTH.modelErr?healthLine('bad','The Model','Couldn\'t be read ('+esc(HEALTH.modelErr)+'). Reload the page; if it stays, check model/model.json in GitMISMO/reference-model-data.'):healthLine('ok','The Model','Read '+(HEALTH.modelAt?hm(HEALTH.modelAt):'—')+' · '+fmt(Math.round(HEALTH.modelBytes/1024))+' kB · releases '+esc(D.v[0])+' to '+esc(D.v[D.v.length-1])+(D.built?' · built '+esc(D.built):'')));
  const mb=HEALTH.modelBytes;L.push(mb>READ_RED?healthLine('bad','Model Size',fmt(Math.round(mb/1024))+' kB is over the 4 MB read line. Split the model file.'):mb>READ_AMBER?healthLine('warn','Model Size',fmt(Math.round(mb/1024))+' kB is over the 3 MB read line.'):healthLine('ok','Model Size',fmt(Math.round(mb/1024))+' kB, under the 3 MB read line.'));
@@ -712,7 +712,7 @@ function renderHealth(){const now=Date.now(),L=[];
  L.push(healthLine('ok','Incoming Connections','None. The model comes from MISMO\'s release files through this app\'s own Rebuild Model job; no other system sends it anything.'));
  L.push(healthLine('ok','Background Jobs','Rebuild Model (when release files are added) and Storage Check (daily), both in GitMISMO/reference-model-data. Failures go to the Failure Watcher.'));
  $('#hlist').innerHTML=L.join('');
- const bad=L.filter(x=>x.includes('hl bad')).length,warn=L.filter(x=>x.includes('hl warn')).length;
+ const bad=L.filter(x=>x.includes('hline bad')).length,warn=L.filter(x=>x.includes('hline warn')).length;
  $('#hk').innerHTML=kpi('Checks Passing',fmt(L.length-bad-warn)+' of '+L.length,bad||warn?'see the lines marked below':'everything is working')+kpi('Model Size',fmt(Math.round(HEALTH.modelBytes/1024))+' kB','read line 3 MB')+kpi('Proposals File',Math.round(HEALTH.propBytes/STORE_LIMIT*100)+'%','of the 700 kB line')+kpi('Version',esc(BUILD.split(' · ')[1]||BUILD),esc(BUILD.split(' · ')[0]||''))}
 
 /* =================== HELP =================== */

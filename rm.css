@@ -472,10 +472,10 @@
 #app .rpane{top:var(--hq-h,68px);z-index:90}
 /* System Health and Help */
 #app .hlist{display:grid;gap:8px}
-#app .hl{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px 14px;align-items:start}
-#app .hl i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:#fff}
-#app .hl.ok i{background:var(--good)}#app .hl.warn i{background:var(--warn)}#app .hl.bad i{background:var(--bad)}
-#app .hl b{display:block;font-size:15px}#app .hl span{font-size:14px;color:var(--ink-2)}
+#app .hline{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px 14px;align-items:start}
+#app .hline i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:#fff}
+#app .hline.ok i{background:var(--good)}#app .hline.warn i{background:var(--warn)}#app .hline.bad i{background:var(--bad)}
+#app .hline b{display:block;font-size:15px}#app .hline span{font-size:14px;color:var(--ink-2)}
 #app .helpgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:800px){#app .helpgrid2{grid-template-columns:minmax(0,1fr)}}
 #app .helpgrid2 .card h3{font-size:16px;margin-bottom:6px}
