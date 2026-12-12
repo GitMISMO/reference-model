@@ -713,6 +713,10 @@ window.__rmSearch=function(q){const out=[];if(!D)return out;const t=String(q||''
 /* =================== PAGES =================== */
 const VIEWS=['picture','explore','find','reads','releases','draft','inside','built-on','proposals','health','help'];
 const done={};let CUR_V='picture';
+/* links inside the pages (<a href="#explore">) and the browser's own back and forward: go to that page
+   (Dec 12: the three links at the foot of The Big Picture did nothing, because only the left menu switched pages) */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||!$('#app').contains(a))return;const h=a.getAttribute('href').slice(1);if(!VIEWS.includes(h))return;e.preventDefault();goPage(h);try{window.scrollTo({top:0})}catch(x){}const m=$('#app');if(m&&m.scrollTo)m.scrollTo({top:0})});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==CUR_V)goPage(h)});
 function goPage(h){if(!VIEWS.includes(h))h='picture';CUR_V=h;if(!D){return}
  VIEWS.forEach(v=>{const s=$('#v-'+v);if(s)s.hidden=v!==h});
  if(window.__railMark)window.__railMark(h);

@@ -111,6 +111,17 @@ function serve() {
     const t = await pg.textContent('#hlist'); assert(/Proposals Storage/.test(t) && /Model Size/.test(t) && /The Model/.test(t), 'a System Health line is missing');
     await pg.close();
   });
+  await check('Links inside pages open their page (Big Picture links included)', async () => {
+    const { pg } = await open('light');
+    for (const [t, want] of [['Open the Explorer', 'v-explore'], ['Search Data Points', 'v-find'], ['Learn the Grammar', 'v-reads']]) {
+      await pg.evaluate(() => window.go('picture')); await pg.waitForTimeout(300);
+      await pg.getByText(t).scrollIntoViewIfNeeded(); await pg.getByText(t).click(); await pg.waitForTimeout(300);
+      const v = await pg.evaluate(() => document.querySelector('.view:not([hidden])').id); assert(v === want, '"' + t + '" opened ' + v);
+    }
+    const bad = await pg.evaluate(() => [...document.querySelectorAll('#app a[href]')].filter(a => { const h = a.getAttribute('href'); return h.startsWith('#') ? !(document.getElementById(h.slice(1)) || ['picture','explore','find','reads','releases','draft','inside','built-on','proposals','health','help'].includes(h.slice(1))) : (/^https?:/.test(h) && a.target !== '_blank') }).map(a => a.getAttribute('href')));
+    assert(!bad.length, 'links that go nowhere or leave the app: ' + bad.join(', '));
+    await pg.close();
+  });
   await check('Only MISMO and MBA staff can open it', async () => {
     const { pg } = await open('light');
     const r = await pg.evaluate(() => ['a@mismo.org', 'B@MBA.ORG', 'x@gmail.com', 'x@mismo.org.evil.com', 'mismo.org@x.com', ''].map(e => window.__rmIsStaff(e)));
