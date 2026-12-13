@@ -537,3 +537,13 @@
 #app .dtr .dlx:last-child{border-bottom:0}
 #app .dtr .ddef{font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere;min-width:0}
 @media(max-width:700px){#app .dtr .dlx{grid-template-columns:minmax(0,1fr)}}
+
+/* How It Reads: the sample and its explanation end on the same line (Dec 13): the caption sits inside the dark box,
+   and both boxes stretch to the taller one */
+#app .rgrid{align-items:stretch}
+#app .xlw{display:flex;flex-direction:column;background:var(--navy);border-radius:6px;min-width:0}
+#app .xlw .xl{flex:1;border-radius:6px 6px 0 0}
+#app .xlw .sv{margin:0;padding:8px 14px 10px;color:#8fb3cc;border-top:1px solid rgba(116,191,235,.16)}
+#app .rgrid .xnote{position:static}
+#app .rgrid .xnote{display:flex;flex-direction:column}
+#app .rgrid .xnote .keys{margin-top:auto;padding-top:14px}

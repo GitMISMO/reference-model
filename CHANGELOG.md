@@ -2,6 +2,8 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-13: How It Reads: the sample and its explanation now end on the same line; the caption sits inside the dark box and the color key sits at the bottom of the explanation.
+
 - 2026-12-12: Fixed the white flash when hovering a branch on Explore: System Health's rows and the map's highlight shared a style name, so the map took on a white row background. The rows have their own name now, and a check hovers a branch on every upload.
 
 - 2026-12-12: What <release> Adds rebuilt as a visual: Where It Grows ranks every place in the model that gains something, with bars; pick one and its new branch appears as cards across the page (containers open in Explorer, data points open in Find). New allowed values pack together with no gaps. The map's drifting dots no longer react to the pointer, which made the map flash.
