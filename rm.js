@@ -7,7 +7,7 @@
 
    Where things live (the PRIVATE repository GitMISMO/reference-model-data, through the save relay, project key
    "reference-model", after the shared resources.mismo.org sign-in):
-     model/model.json    the model, built by that repository's Rebuild Model job from MISMO's own release files
+     model/model-index.json and model/model-<n>.json    the model in parts under 800 KB each, built by that repository's Rebuild Model job from MISMO's own release files
                          (data dictionary, version comparison report, XML schema) kept beside it in sources/.
                          Read-only here (readable, never writable, in projects.json).
      data/proposals.json proposed new data points and revisions: {docs:{<id>:{...}}}. Saved by this page.
@@ -79,11 +79,23 @@ function sample(i){const n=N[i];if(SV[n])return SV[n];const k=kind(i);
  return {Amount:'125000.00',Count:'2',Date:'2026-12-12',Datetime:'2026-12-12T08:00:00Z',Indicator:'true',Percent:'6.2500',Identifier:'A1B2C3',String:'Sample text',Code:'01',Year:'2026',Numeric:'1',Value:'Sample','Area Measure':'1850','Linear Measure':'40',Month:'--12',Day:'---12','Volume Measure':'1850','Weight Measure':'1850','Sound Measure':'60','Ordinal Number':'1',Time:'08:00:00','URL':'https://example.com','URI':'urn:example','Sequence Number':'1','Rate':'0.5'}[k]||'Sample'}
 
 /* ---------- load ---------- */
+/* The model comes in parts (Dec 15, 2026: one 2.5 MB file was over the 1 MB storage line, and a model near 4.4 MB would
+   pass the relay's 6 MB answer limit once base64'd): model/model-index.json {built, parts} and model/model-<n>.json
+   {built, part, of, text}, each under 800 KB, written by the Rebuild Model job; the texts joined are the model's JSON.
+   Every part must carry the index's built stamp, so a rebuild landing mid-read is caught. model/model.json is read only
+   if there is no index (before the first split rebuild). */
+async function readFile(p){const b=await call('/file/'+p,'GET');return b&&b.content?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.content),c=>c.charCodeAt(0)))):null}
+async function readModel(){
+ let ix=null;try{ix=await readFile('model/model-index.json')}catch(e){if(!(e&&(e.status===404||/NOT_FOUND/.test(e.code||''))))throw e}
+ if(!ix||!ix.parts)return readFile('model/model.json');
+ const ps=await Promise.all(Array.from({length:ix.parts},(_,i)=>readFile('model/model-'+(i+1)+'.json')));
+ if(ps.some((p,i)=>!p||p.built!==ix.built||p.part!==i+1))throw rerr('MODEL_CHANGING','The model is being rebuilt right now. Reload in a minute.');
+ return JSON.parse(ps.map(p=>p.text).join(''))}
 async function load(){
  if(PREVIEW){const r=await fetch('preview-model.json',{cache:'no-store'});const d=await r.json();HEALTH.modelAt=Date.now();HEALTH.modelBytes=bytes(d);return d}
  $('#lmsg').textContent='Reading every container and data point';$('#lbar').style.width='35%';
  for(let tries=0;;tries++){
-  try{const b=await call('/file/model/model.json','GET');const d=b&&b.content?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.content),c=>c.charCodeAt(0)))):null;if(!d||!d.names)throw rerr('NO_MODEL','The model file is empty.');
+  try{const d=await readModel();if(!d||!d.names)throw rerr('NO_MODEL','The model file is empty.');
    HEALTH.modelAt=Date.now();HEALTH.modelErr='';HEALTH.modelBytes=bytes(d);$('#lbar').style.width='100%';return d}
   catch(e){
    if(isRateLimit(e)&&tries<3){$('#lmsg').textContent='The Explorer is busy for a few minutes and will open by itself at about '+hm(PAUSE.until)+'. Nothing is lost.';await new Promise(r=>setTimeout(r,Math.max(1000,PAUSE.until-Date.now()+2000)));continue}
@@ -702,7 +714,7 @@ window.addEventListener('unhandledrejection',e=>noteError(e.reason&&(e.reason.me
 /* =================== SYSTEM HEALTH =================== */
 function healthLine(st,title,detail){return '<div class="hline '+st+'"><i>'+({ok:'✓',warn:'!',bad:'×'}[st])+'</i><div><b>'+esc(title)+'</b><span>'+detail+'</span></div></div>'}
 function renderHealth(){const now=Date.now(),L=[];
- L.push(HEALTH.modelErr?healthLine('bad','The Model','Couldn\'t be read ('+esc(HEALTH.modelErr)+'). Reload the page; if it stays, check model/model.json in GitMISMO/reference-model-data.'):healthLine('ok','The Model','Read '+(HEALTH.modelAt?hm(HEALTH.modelAt):'—')+' · '+fmt(Math.round(HEALTH.modelBytes/1024))+' kB · releases '+esc(D.v[0])+' to '+esc(D.v[D.v.length-1])+(D.built?' · built '+esc(D.built):'')));
+ L.push(HEALTH.modelErr?healthLine('bad','The Model','Couldn\'t be read ('+esc(HEALTH.modelErr)+'). Reload the page; if it stays, check model/model-index.json and its parts in GitMISMO/reference-model-data.'):healthLine('ok','The Model','Read '+(HEALTH.modelAt?hm(HEALTH.modelAt):'—')+' · '+fmt(Math.round(HEALTH.modelBytes/1024))+' kB · releases '+esc(D.v[0])+' to '+esc(D.v[D.v.length-1])+(D.built?' · built '+esc(D.built):'')));
  const mb=HEALTH.modelBytes;L.push(mb>READ_RED?healthLine('bad','Model Size',fmt(Math.round(mb/1024))+' kB is over the 4 MB read line. Split the model file.'):mb>READ_AMBER?healthLine('warn','Model Size',fmt(Math.round(mb/1024))+' kB is over the 3 MB read line.'):healthLine('ok','Model Size',fmt(Math.round(mb/1024))+' kB, under the 3 MB read line.'));
  const pb=HEALTH.propBytes;L.push(pb>STORE_LIMIT?healthLine('bad','Proposals Storage',fmt(Math.round(pb/1024))+' kB is over 70% of the 1 MB save limit. Withdrawn proposals can move to a yearly file.'):healthLine('ok','Proposals Storage',fmt(Math.round(pb/1024))+' kB of the 700 kB line ('+Math.round(pb/STORE_LIMIT*100)+'%).'));
  L.push(HEALTH.propErr?healthLine('bad','Reading Proposals','Couldn\'t read data/proposals.json since '+hm(since('prop',true))+' ('+esc(HEALTH.propErr)+'). It tries again every 15 minutes.'):healthLine('ok','Reading Proposals',HEALTH.propAt?'Last read '+hm(HEALTH.propAt)+'; read again every 15 minutes while Proposals is open.':'Read when Proposals opens.'));
@@ -728,7 +740,7 @@ const HELP=[
  ['Proposals','Draft a new data point or a change to one, with automatic checks against the model\'s own rules. Saving shares it with everyone who has access; it doesn\'t change the model. Withdraw sets a proposal aside, and it can be brought back.'],
  ['System Health','Whether the model and proposals can be read and saved, how full the files are, and the background jobs.']];
 function renderHelp(){const fill=t=>t.replace('{NEWD}',DL()).replace('{NEW}',NL).replace('{NEWDESC}',HASDR?'The draft release in public comment: new branches, data points and allowed values. Members and workgroup participants only until it\'s final.':'What the newest release added: new branches, data points and allowed values.');$('#helpbody').innerHTML=HELP.map(h=>'<div class="card"><h3>'+esc(fill(h[0]))+'</h3><p>'+esc(fill(h[1]))+'</p></div>').join('')+
- '<div class="card hwide"><h3>How It Connects</h3><p><b>Reads:</b> model/model.json in the private repository GitMISMO/reference-model-data, through the save relay (project key reference-model), after the resources.mismo.org sign-in. <b>Saves:</b> data/proposals.json and data/errors.json in the same repository. <b>Rebuilds:</b> the Rebuild Model job in that repository turns MISMO\'s release files in sources/ (data dictionary, version comparison report, XML schema) into model/model.json and checks it against the schema. <b>Sends:</b> nothing; no emails. <b>Team HQ</b> reads this page\'s title, description, theme color and figure boxes for its tile.</p></div>'+
+ '<div class="card hwide"><h3>How It Connects</h3><p><b>Reads:</b> the model (model/model-index.json and its parts, model/model-1.json and on) in the private repository GitMISMO/reference-model-data, through the save relay (project key reference-model), after the resources.mismo.org sign-in. <b>Saves:</b> data/proposals.json and data/errors.json in the same repository. <b>Rebuilds:</b> the Rebuild Model job in that repository turns MISMO\'s release files in sources/ (data dictionary, version comparison report, XML schema) into the model\'s parts (model/model-1.json and on, under 800 KB each) and checks it against the schema. <b>Sends:</b> nothing; no emails. <b>Team HQ</b> reads this page\'s title, description, theme color and figure boxes for its tile.</p></div>'+
  '<div class="card hwide"><h3>Where the Numbers Come From</h3><p>Every name, definition, data type, allowed value and release mark comes from MISMO\'s own Logical Data Dictionary and Version Comparison Report, checked against the XML Schema: every parent-and-child link, definition, data type and list of allowed values matches, and every XML example on the page validates. Definitions are the latest release\'s wording. Sample values in XML examples are illustrative.</p><p style="margin-top:8px;color:var(--ink-3)">Version '+esc(BUILD)+'</p></div>'}
 
 /* =================== RAIL SEARCH =================== */
