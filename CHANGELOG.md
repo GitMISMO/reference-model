@@ -2,6 +2,7 @@
 
 One line per change people would notice, newest first.
 
+- Dec 15, 2026: The model is read in parts under 800 KB each (model-index.json and model-1.json on) instead of one 2.5 MB file, so it stays inside the storage line and the relay's answer limit as it grows. Nothing changes on screen.
 - 2026-12-13: How It Reads: the sample and its explanation now end on the same line; the caption sits inside the dark box and the color key sits at the bottom of the explanation.
 
 - 2026-12-12: Fixed the white flash when hovering a branch on Explore: System Health's rows and the map's highlight shared a style name, so the map took on a white row background. The rows have their own name now, and a check hovers a branch on every upload.

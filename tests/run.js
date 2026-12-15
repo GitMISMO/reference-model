@@ -32,6 +32,8 @@ function serve() {
     assert(pm.built === 'preview', 'preview-model.json must be the made-up preview (built: "preview")');
     assert(pm.def.every(d => /^Preview text/.test(d)), 'preview-model.json has a real definition in it');
     assert(!fs.existsSync(path.join(ROOT, 'model.json')), 'model.json belongs in the private data repository');
+    const rmjs = read('rm.js');   /* Dec 15, 2026: the model is read in parts, each checked against the index's built stamp */
+    assert(/readFile\('model\/model-index\.json'\)/.test(rmjs) && /'model\/model-'\+\(i\+1\)\+'\.json'/.test(rmjs) && /p\.built!==ix\.built/.test(rmjs), 'rm.js must read the model from model-index.json and its parts, checking each part\'s built stamp');
   });
   await check('Storage keys namespaced, no localStorage.clear()', () => {
     const strip = t => t.replace(/\/\*[\s\S]*?\*\//g, '');
